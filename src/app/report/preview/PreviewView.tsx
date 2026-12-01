@@ -87,7 +87,9 @@ export function PreviewView({ report, loginResult }: { report: MyReport; loginRe
     void write(report.chapters);
   }, [report.chapters, write]);
 
-  const callbackUrl = () => `${window.location.origin}/auth/callback?next=/report/preview`;
+  // 돌아오는 주소는 Supabase의 Redirect URLs에 등록한 것과 글자까지 같아야 한다.
+  // 그래서 뒤에 아무것도 붙이지 않는다 (콜백은 기본으로 /report/preview로 보낸다).
+  const callbackUrl = () => `${window.location.origin}/auth/callback`;
 
   /** 익명 계정에 구글 계정을 이어 붙인다. 지금까지의 사주와 글이 그대로 남는다 */
   async function linkGoogle() {
