@@ -12,10 +12,12 @@ import { SAMPLE_CHAPTERS, SAMPLE_QUESTIONS } from './sample';
 
 export const dynamic = 'force-dynamic';
 
-export default async function DevReportPage({ searchParams }: { searchParams: Promise<{ upto?: string; hour?: string }> }) {
+export default async function DevReportPage({ searchParams }: { searchParams: Promise<{ upto?: string; hour?: string; portrait?: string }> }) {
   if (process.env.ENABLE_DEV_PAGES !== '1') notFound();
 
-  const { upto, hour } = await searchParams;
+  const { upto, hour, portrait } = await searchParams;
+  // 실제 초상 대신 넣는 자리 표시용 그림 (배치 확인용)
+  const standIn = portrait === '1' ? '/assets/wolha/keyvisual.png' : null;
   const chart = calculateSaju({
     year: 1997, month: 9, day: 21,
     hour: hour === 'unknown' ? null : 7, minute: 40,
@@ -37,8 +39,8 @@ export default async function DevReportPage({ searchParams }: { searchParams: Pr
     isAnonymous: false,
     hasPaid: true,
     portraits: {
-      lover: { kind: 'lover', title: PORTRAIT_TITLE.lover, nature: describePortrait(specs.lover).nature, url: null },
-      friend: { kind: 'friend', title: PORTRAIT_TITLE.friend, nature: describePortrait(specs.friend).nature, url: null },
+      lover: { kind: 'lover', title: PORTRAIT_TITLE.lover, nature: describePortrait(specs.lover).nature, url: standIn },
+      friend: { kind: 'friend', title: PORTRAIT_TITLE.friend, nature: describePortrait(specs.friend).nature, url: standIn },
     },
   };
   return <ReportView report={report} generate={false} />;

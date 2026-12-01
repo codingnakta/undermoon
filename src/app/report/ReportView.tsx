@@ -379,7 +379,13 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
         )}
       </section>
 
-      {doneCount === CHAPTERS.length && <Summary report={report} chapters={chapters} />}
+      {doneCount === CHAPTERS.length && (
+        <Summary
+          report={report}
+          chapters={chapters}
+          portraitUrls={{ lover: portraits.lover.url, friend: portraits.friend.url }}
+        />
+      )}
 
       <div className="flex flex-col gap-3">
         <div className="changsal" aria-hidden="true" />

@@ -8,6 +8,7 @@ import Image from 'next/image';
 import { ChapterHeading } from '@/components/ui';
 import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
 import type { MyReport } from '@/lib/data/report';
+import type { PortraitKind } from '@/lib/portrait/spec';
 import { CHAPTERS } from '@/lib/report/chapters';
 import type { ChapterContent } from '@/lib/report/schema';
 import type { Element } from '@/lib/saju';
@@ -15,16 +16,45 @@ import type { Element } from '@/lib/saju';
 const ELEMENT_KO: Record<Element, string> = { wood: '목', fire: '화', earth: '토', metal: '금', water: '수' };
 const names = (list: Element[]) => list.map((e) => ELEMENT_KO[e]).join(' · ') || '없음';
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+/** portrait가 있으면 그 칸의 오른쪽에 초상을 작게 건다 */
+function Row({ label, children, portrait }: {
+  label: string;
+  children: React.ReactNode;
+  portrait?: { url: string | null; title: string; nature: string };
+}) {
   return (
-    <div className="flex flex-col gap-1 border-t border-ink/15 py-3 first:border-t-0">
-      <dt className="text-xs tracking-[1px] text-ink-soft">{label}</dt>
-      <dd className="m-0 text-[15px] leading-[1.6] text-ink">{children}</dd>
+    <div className="flex items-start gap-4 border-t border-ink/15 py-3 first:border-t-0">
+      <div className="flex min-w-0 grow flex-col gap-1">
+        <dt className="text-xs tracking-[1px] text-ink-soft">{label}</dt>
+        <dd className="m-0 text-[15px] leading-[1.6] text-ink">
+          {children}
+          {portrait?.url && (
+            <span className="mt-1 block text-[13px] text-ink-soft">
+              {portrait.title} · {portrait.nature}
+            </span>
+          )}
+        </dd>
+      </div>
+      {portrait?.url && (
+        <div className="w-[76px] shrink-0 border border-ink/25 bg-moon-bright p-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={portrait.url}
+            alt={`${portrait.title}: ${portrait.nature}의 분위기를 그린 가상의 인물`}
+            className="block aspect-[2/3] w-full object-cover"
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-export function Summary({ report, chapters }: { report: MyReport; chapters: Record<number, ChapterContent> }) {
+export function Summary({ report, chapters, portraitUrls }: {
+  report: MyReport;
+  chapters: Record<number, ChapterContent>;
+  /** 지금 화면에 걸린 초상의 주소. 아직 그리지 못했으면 null */
+  portraitUrls: Record<PortraitKind, string | null>;
+}) {
   const { chart, detail } = report;
   const dm = chart.dayMaster;
   const now = detail.daeun.cycles.find((c) => c.current);
@@ -33,6 +63,10 @@ export function Summary({ report, chapters }: { report: MyReport; chapters: Reco
   /** 그 장의 한 줄. 아직 없으면 줄표 */
   const line = (no: number) => chapters[no]?.headline ?? '—';
   const title = (no: number) => CHAPTERS[no]!.title;
+  const portrait = (kind: PortraitKind) => {
+    const view = report.portraits?.[kind];
+    return view ? { url: portraitUrls[kind], title: view.title, nature: view.nature } : undefined;
+  };
 
   return (
     <section className="flex flex-col gap-7" aria-label="갈무리">
@@ -65,8 +99,12 @@ export function Summary({ report, chapters }: { report: MyReport; chapters: Reco
               <span className="mt-1 block text-[13px] text-ink-soft">{chapters[3].keywords.join(' · ')}</span>
             )}
           </Row>
-          <Row label={title(4)}>{line(4)}</Row>
-          <Row label={title(5)}>{line(5)}</Row>
+          <Row label={title(4)} portrait={portrait('lover')}>
+            {line(4)}
+          </Row>
+          <Row label={title(5)} portrait={portrait('friend')}>
+            {line(5)}
+          </Row>
           <Row label={title(6)}>
             {line(6)}
             {now && (
