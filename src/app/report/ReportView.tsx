@@ -105,6 +105,8 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
         return;
       }
       if (result.status !== 409) {
+        // 원인 파악용. 화면에는 보이지 않는다
+        console.warn(`[초상:${kind}] ${result.message}${result.reason ? ` (${result.reason})` : ''}`);
         setPortraits((prev) => ({ ...prev, [kind]: { url: null, status: result.retryable ? 'failed' : 'unavailable' } }));
         return;
       }

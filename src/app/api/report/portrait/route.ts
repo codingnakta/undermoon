@@ -17,10 +17,11 @@ export const maxDuration = 120;
 
 export type PortraitResponse =
   | { ok: true; kind: PortraitKind; url: string }
-  | { ok: false; message: string; retryable: boolean };
+  | { ok: false; message: string; retryable: boolean; reason?: string };
 
-const fail = (message: string, status: number, retryable: boolean) =>
-  NextResponse.json<PortraitResponse>({ ok: false, message, retryable }, { status });
+/** reason은 운영자가 원인을 찾기 위한 짧은 표시다 (예: "quota 429 insufficient_quota"). 사용자에게 보여 주지 않는다 */
+const fail = (message: string, status: number, retryable: boolean, reason?: string) =>
+  NextResponse.json<PortraitResponse>({ ok: false, message, retryable, ...(reason ? { reason } : {}) }, { status });
 
 export async function POST(request: Request) {
   let body: { kind?: string };
@@ -60,10 +61,12 @@ export async function POST(request: Request) {
       return fail('지금은 그림을 그릴 수 없어.', 503, false);
     }
     if (error instanceof ImageError) {
-      console.error(`[portrait] ${kind} 생성 실패: ${error.code} ${error.message}`);
-      if (error.code === 'not_configured' || error.code === 'auth') return fail('지금은 그림을 그릴 수 없어.', 503, false);
-      if (error.code === 'rejected') return fail('이 그림은 그리지 못했어.', 422, false);
-      return fail('붓이 잘 안 나가네. 한 번 더 해 볼까.', 502, true);
+      console.error(`[portrait] ${kind} 생성 실패: ${error.code} (${error.upstream ?? '-'}) ${error.message}`);
+      const reason = `${error.code} ${error.upstream ?? ''}`.trim();
+      // 설정을 고치기 전에는 다시 눌러도 같은 결과라서 다시 시도 버튼을 보이지 않는다
+      if (['not_configured', 'auth', 'quota', 'model'].includes(error.code)) return fail('지금은 그림을 그릴 수 없어.', 503, false, reason);
+      if (error.code === 'rejected') return fail('이 그림은 그리지 못했어.', 422, false, reason);
+      return fail('붓이 잘 안 나가네. 한 번 더 해 볼까.', 502, true, reason);
     }
     console.error('[portrait] 알 수 없는 오류', error);
     return fail('그림을 걸지 못했어.', 500, true);

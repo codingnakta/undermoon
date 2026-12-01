@@ -29,10 +29,16 @@ export interface ImageProvider {
   generate(request: ImageRequest): Promise<ImageResult>;
 }
 
-export type ImageErrorCode = 'not_configured' | 'auth' | 'rate_limit' | 'rejected' | 'unavailable';
+export type ImageErrorCode =
+  | 'not_configured' | 'auth' | 'quota' | 'model' | 'rate_limit' | 'rejected' | 'unavailable';
 
 export class ImageError extends Error {
-  constructor(public readonly code: ImageErrorCode, message: string) {
+  constructor(
+    public readonly code: ImageErrorCode,
+    message: string,
+    /** 그림 서비스가 돌려준 상태와 오류 이름 (예: "429 insufficient_quota"). 원인 파악용 */
+    public readonly upstream: string | null = null,
+  ) {
     super(message);
     this.name = 'ImageError';
   }
@@ -92,11 +98,19 @@ function createOpenAiProvider(): ImageProvider {
       const body = (await response.json().catch(() => ({}))) as OpenAiImageResponse;
       if (!response.ok) {
         const detail = body.error?.message ?? `HTTP ${response.status}`;
-        if (response.status === 401 || response.status === 403) throw new ImageError('auth', `그림 서비스 인증 실패: ${detail}`);
-        if (response.status === 429) throw new ImageError('rate_limit', `그림 서비스 요청 한도 초과: ${detail}`);
-        // 내용 심사에 걸린 요청은 400으로 온다
-        if (response.status === 400) throw new ImageError('rejected', `그림 서비스가 요청을 받지 않음: ${detail}`);
-        throw new ImageError('unavailable', `그림 서비스 오류: ${detail}`);
+        const name = body.error?.code ?? body.error?.type ?? '';
+        const upstream = `${response.status} ${name}`.trim();
+        // 키가 틀렸거나, 이 모델을 쓸 권한이 없는 경우 (조직 인증이 필요한 모델 포함)
+        if (response.status === 401 || response.status === 403) throw new ImageError('auth', `그림 서비스 인증 실패: ${detail}`, upstream);
+        if (response.status === 429) {
+          // 결제 수단이나 잔액이 없어도 429로 온다. 잠깐 기다리면 풀리는 한도 초과와 구분한다
+          const quota = /quota|billing/i.test(`${name} ${detail}`);
+          throw new ImageError(quota ? 'quota' : 'rate_limit', `그림 서비스 한도: ${detail}`, upstream);
+        }
+        if (response.status === 404 || /model/i.test(name)) throw new ImageError('model', `그림 모델을 쓸 수 없음: ${detail}`, upstream);
+        // 내용 심사에 걸렸거나 요청 형식이 맞지 않는 경우
+        if (response.status === 400) throw new ImageError('rejected', `그림 서비스가 요청을 받지 않음: ${detail}`, upstream);
+        throw new ImageError('unavailable', `그림 서비스 오류: ${detail}`, upstream);
       }
 
       const b64 = body.data?.[0]?.b64_json;
