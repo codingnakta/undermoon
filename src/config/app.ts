@@ -1,0 +1,34 @@
+/**
+ * 서비스 설정값. 기획서에서 "미정"이던 항목은 여기서 한 번에 바꾼다.
+ * 결정 근거는 docs/decisions.md 참고.
+ */
+
+/** 서비스 이름 */
+export const APP_NAME = '월하사주';
+export const APP_NAME_HANJA = '月下四柱';
+export const APP_TAGLINE = '달 아래에서 펼쳐 보는 여덟 글자';
+
+/** 개인 사주 리포트 가격(원). 0이면 결제 단계를 건너뛴다 */
+export const REPORT_PRICE = 0;
+
+/** 초대 링크 유효 기간(일) */
+export const INVITE_TTL_DAYS = 3;
+
+/** 가입하지 않은 익명 계정 보관 기간(일) */
+export const ANON_RETENTION_DAYS = 7;
+
+/** 별명 글자 수 제한 */
+export const NICKNAME_MAX_LENGTH = 10;
+
+/** 궁금한 질문: 최소·최대 개수와 글자 수 */
+export const QUESTION_MIN_COUNT = 1;
+export const QUESTION_MAX_COUNT = 2;
+export const QUESTION_MAX_LENGTH = 60;
+
+/** 질문 입력 예시 */
+export const QUESTION_EXAMPLES = [
+  '올해 이직해도 될까?',
+  '내 연애는 언제쯤 풀릴까?',
+  '나한테 맞는 일은 뭘까?',
+  '돈은 어떻게 모아야 할까?',
+];

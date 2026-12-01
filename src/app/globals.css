@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+/*
+ * 디자인 기준: 달밤과 백자
+ * 밤 바탕은 푸른 남색이 아니라 먹빛에 가까운 감색. 밝은 면은 달과 백자의 흰색.
+ * 선은 놋쇠색, 강조는 붉은 실 하나. 상세는 docs/design.md
+ */
+@theme {
+  --color-ground: #161c26;
+  --color-ground-deep: #0f141b;
+  --color-moon: #efeae0;
+  --color-moon-bright: #fbf8f1;
+  --color-moon-shade: #ddd6c8;
+  --color-mist: #b4b0a6;
+  --color-brass: #b89a5e;
+  --color-thread: #c2463b;
+  --color-thread-soft: #e0786c;
+  --color-ink: #1a1f29;
+  --color-ink-soft: #5a584f;
+
+  /* 오행색: 백자 면 위에 올리는 글자색 */
+  --color-el-wood: #37634a;
+  --color-el-fire: #a8362c;
+  --color-el-earth: #86661c;
+  --color-el-metal: #55524b;
+  --color-el-water: #27405e;
+
+  --font-display: var(--font-song-myung), "Gowun Batang", "Apple SD Gothic Neo", serif;
+  --font-body: var(--font-gowun-batang), "Apple SD Gothic Neo", "Malgun Gothic", serif;
+  --font-hanja: var(--font-noto-serif-kr), "Songti SC", serif;
+}
+
+html {
+  background: var(--color-ground-deep);
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ground-deep);
+  color: var(--color-moon);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 3px;
+}
+
+/* 창살 무늬 띠: 구획을 나눌 때 쓴다 */
+.changsal {
+  height: 12px;
+  background-image:
+    repeating-linear-gradient(90deg, rgb(184 154 94 / 0.55) 0 1px, transparent 1px 13px),
+    repeating-linear-gradient(0deg, rgb(184 154 94 / 0.55) 0 1px, transparent 1px 6px);
+  border-top: 1px solid rgb(184 154 94 / 0.8);
+  border-bottom: 1px solid rgb(184 154 94 / 0.8);
+}
+
+/* 보름달·백자 면 */
+.moon {
+  background: radial-gradient(circle at 38% 34%, var(--color-moon-bright) 0%, var(--color-moon) 55%, var(--color-moon-shade) 100%);
+  box-shadow: 0 0 44px rgb(239 234 224 / 0.28);
+}
+
+/* 키비주얼 아래쪽을 밤 바탕으로 녹인다 */
+.night-fade {
+  background: linear-gradient(180deg, rgb(22 28 38 / 0) 0%, rgb(22 28 38 / 0) 52%, rgb(22 28 38 / 0.82) 80%, var(--color-ground) 100%);
+}
+
+/* 그림 위에 올리는 글자: 밝은 달과 겹쳐도 읽히도록 어두운 번짐을 둔다 */
+.night-top {
+  background: linear-gradient(180deg, rgb(15 20 27 / 0.6) 0%, rgb(15 20 27 / 0) 100%);
+}
+.text-on-art {
+  text-shadow: 0 0 14px rgb(15 20 27 / 0.95), 0 0 3px rgb(15 20 27 / 0.9);
+}
+
+.vertical-text {
+  writing-mode: vertical-rl;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.6s ease-out both;
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
