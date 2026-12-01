@@ -64,3 +64,79 @@ export function toChartView(chart: SajuChart): ChartView {
     rarity: { grade: chart.rarity.grade, label: RARITY_LABEL[chart.rarity.grade] },
   };
 }
+
+/** 전체 리포트의 그림(오행 분포, 대운, 월별 흐름)에 쓰는 값 */
+export interface ChartDetailView {
+  elements: {
+    counts: Record<Element, number>;
+    percent: Record<Element, number>;
+    total: number;
+    dominant: Element[];
+    lacking: Element[];
+  };
+  strength: { label: string; level: SajuChart['strength']['level']; favorable: Element[] };
+  daeun: {
+    forward: boolean;
+    approximate: boolean;
+    cycles: Array<{
+      order: number;
+      ko: string;
+      hanja: string;
+      tenGods: string;
+      startAge: number;
+      startYear: number;
+      endYear: number;
+      current: boolean;
+    }>;
+  };
+  yearly: {
+    year: number;
+    ko: string;
+    hanja: string;
+    months: Array<{ order: number; label: string; ko: string; score: number; level: 'push' | 'steady' | 'rest' }>;
+  };
+}
+
+export function toChartDetailView(chart: SajuChart, today: { year: number; month: number }): ChartDetailView {
+  // 지금 지나는 대운: 시작 연·월이 오늘보다 앞선 것 가운데 마지막
+  let currentOrder = 0;
+  for (const c of chart.daeun.cycles) {
+    if (today.year > c.startYear || (today.year === c.startYear && today.month >= c.startMonth)) currentOrder = c.order;
+  }
+  return {
+    elements: {
+      counts: chart.elements.counts,
+      percent: chart.elements.percent,
+      total: chart.elements.total,
+      dominant: chart.elements.dominant,
+      lacking: chart.elements.lacking,
+    },
+    strength: {
+      label: chart.strength.label,
+      level: chart.strength.level,
+      favorable: chart.strength.favorableElements,
+    },
+    daeun: {
+      forward: chart.daeun.forward,
+      approximate: chart.daeun.approximate,
+      cycles: chart.daeun.cycles.slice(0, 8).map((c) => ({
+        order: c.order,
+        ko: c.pillar.ko,
+        hanja: c.pillar.hanja,
+        tenGods: `${c.pillar.stemTenGod} · ${c.pillar.branchTenGod}`,
+        startAge: Math.floor(c.startAge),
+        startYear: c.startYear,
+        endYear: c.endYear,
+        current: c.order === currentOrder,
+      })),
+    },
+    yearly: {
+      year: chart.yearly.year,
+      ko: chart.yearly.pillar.ko,
+      hanja: chart.yearly.pillar.hanja,
+      months: chart.yearly.months.map((m) => ({
+        order: m.order, label: m.label, ko: m.pillar.ko, score: m.score, level: m.level,
+      })),
+    },
+  };
+}

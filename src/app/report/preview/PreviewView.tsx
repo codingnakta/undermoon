@@ -3,8 +3,10 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PreviewChapterResponse } from '@/app/api/preview/chapter/route';
+import type { ChapterResponse } from '@/app/api/report/chapter/route';
+import type { UnlockResponse } from '@/app/api/report/unlock/route';
 import { PillarScrolls } from '@/components/PillarScrolls';
+import { Headline, Paragraphs, WritingLines } from '@/components/report-parts';
 import { ChapterHeading, PrimaryButton, WolhaLine } from '@/components/ui';
 import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
 import type { MyReport } from '@/lib/data/report';
@@ -16,32 +18,6 @@ const ELEMENT_HANJA = { wood: '木', fire: '火', earth: '土', metal: '金', wa
 
 type Chapters = Record<number, ChapterContent>;
 
-/** 글이 오기 전에 자리를 잡아 두는 줄 */
-function WritingLines({ label }: { label: string }) {
-  return (
-    <div className="flex flex-col gap-3" role="status" aria-live="polite">
-      <p className="m-0 text-sm text-brass">{label}</p>
-      <div className="flex flex-col gap-2.5" aria-hidden="true">
-        <span className="writing-line h-3 w-full rounded-full bg-moon/10" />
-        <span className="writing-line h-3 w-[92%] rounded-full bg-moon/10" />
-        <span className="writing-line h-3 w-[68%] rounded-full bg-moon/10" />
-      </div>
-    </div>
-  );
-}
-
-function Paragraphs({ items }: { items: string[] }) {
-  return (
-    <div className="rise flex flex-col gap-4">
-      {items.map((p) => (
-        <p key={p} className="m-0 text-base leading-[1.85] text-moon/90">
-          {p}
-        </p>
-      ))}
-    </div>
-  );
-}
-
 const linkClass =
   'cursor-pointer border-0 bg-transparent p-0 text-center font-[inherit] text-[15px] text-brass underline underline-offset-4';
 
@@ -50,7 +26,7 @@ export function PreviewView({ report, loginResult }: { report: MyReport; loginRe
   const [chapters, setChapters] = useState<Chapters>(report.chapters);
   const [writing, setWriting] = useState<number | null>(null);
   const [error, setError] = useState<{ message: string; retryable: boolean } | null>(null);
-  const [loginBusy, setLoginBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
   const started = useRef(false);
 
   const write = useCallback(async (done: Chapters) => {
@@ -59,14 +35,14 @@ export function PreviewView({ report, loginResult }: { report: MyReport; loginRe
     for (const chapterNo of FREE_CHAPTER_NOS) {
       if (acc[chapterNo]) continue;
       setWriting(chapterNo);
-      let result: PreviewChapterResponse;
+      let result: ChapterResponse;
       try {
-        const response = await fetch('/api/preview/chapter', {
+        const response = await fetch('/api/report/chapter', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ chapterNo }),
         });
-        result = (await response.json()) as PreviewChapterResponse;
+        result = (await response.json()) as ChapterResponse;
       } catch {
         result = { ok: false, message: '연결이 끊겼어. 한 번 더 해 볼까.', retryable: true };
       }
@@ -93,28 +69,47 @@ export function PreviewView({ report, loginResult }: { report: MyReport; loginRe
 
   /** 익명 계정에 구글 계정을 이어 붙인다. 지금까지의 사주와 글이 그대로 남는다 */
   async function linkGoogle() {
-    setLoginBusy(true);
+    setBusy(true);
     const { error: linkError } = await getBrowserSupabase().auth.linkIdentity({
       provider: 'google',
       options: { redirectTo: callbackUrl() },
     });
     if (linkError) {
-      setLoginBusy(false);
+      setBusy(false);
       setError({ message: '구글 로그인을 열지 못했어. 잠시 뒤에 다시 해 줘.', retryable: false });
     }
   }
 
   /** 이미 가입한 구글 계정으로 들어간다 */
   async function signInGoogle() {
-    setLoginBusy(true);
+    setBusy(true);
     const { error: signInError } = await getBrowserSupabase().auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: callbackUrl() },
     });
     if (signInError) {
-      setLoginBusy(false);
+      setBusy(false);
       setError({ message: '구글 로그인을 열지 못했어. 잠시 뒤에 다시 해 줘.', retryable: false });
     }
+  }
+
+  /** 남은 여덟 장을 열고 전체 리포트로 간다 */
+  async function unlock() {
+    setBusy(true);
+    setError(null);
+    let result: UnlockResponse;
+    try {
+      const response = await fetch('/api/report/unlock', { method: 'POST' });
+      result = (await response.json()) as UnlockResponse;
+    } catch {
+      result = { ok: false, message: '연결이 끊겼어. 한 번 더 눌러 줘.' };
+    }
+    if (!result.ok) {
+      setBusy(false);
+      setError({ message: result.message, retryable: false });
+      return;
+    }
+    router.push('/report');
   }
 
   /** 지금 계정에서 나간다. 익명 계정이면 새 사주를 볼 수 있게 된다 */
@@ -138,7 +133,7 @@ export function PreviewView({ report, loginResult }: { report: MyReport; loginRe
       {prologue ? (
         <div className="rise flex flex-col gap-6">
           <WolhaLine face={prologue.face}>{prologue.opening}</WolhaLine>
-          <p className="m-0 text-center font-display text-[24px] leading-[1.4] text-moon">{prologue.headline}</p>
+          <Headline>{prologue.headline}</Headline>
         </div>
       ) : (
         <WolhaLine face="serious">잠깐만, {nickname}. 네 글자를 읽는 중이야.</WolhaLine>
@@ -244,11 +239,11 @@ export function PreviewView({ report, loginResult }: { report: MyReport; loginRe
       <div className="flex flex-col gap-3 pt-2">
         {allDone && report.isAnonymous && loginResult !== 'exists' && (
           <>
-            <PrimaryButton type="button" onClick={() => void linkGoogle()} disabled={loginBusy}>
+            <PrimaryButton type="button" onClick={() => void linkGoogle()} disabled={busy}>
               구글로 이어서 보기
             </PrimaryButton>
             <p className="m-0 text-center text-[13px] text-mist">
-              로그인해 두면 이 사주가 네 계정에 남아. 남은 여덟 장은 곧 열려.
+              로그인하면 이 사주가 네 계정에 남고, 남은 여덟 장을 열 수 있어.
             </p>
           </>
         )}
@@ -258,7 +253,7 @@ export function PreviewView({ report, loginResult }: { report: MyReport; loginRe
             <p className="m-0 text-center text-[15px] text-thread-soft">
               그 구글 계정에는 이미 다른 사주가 있어. 그 계정으로 들어가면 지금 보는 사주 대신 예전 사주가 열려.
             </p>
-            <PrimaryButton type="button" onClick={() => void signInGoogle()} disabled={loginBusy}>
+            <PrimaryButton type="button" onClick={() => void signInGoogle()} disabled={busy}>
               그 계정으로 들어가기
             </PrimaryButton>
           </div>
@@ -272,10 +267,10 @@ export function PreviewView({ report, loginResult }: { report: MyReport; loginRe
 
         {allDone && !report.isAnonymous && (
           <>
-            <PrimaryButton type="button" disabled>
-              남은 여덟 장 펼치기
+            <PrimaryButton type="button" onClick={() => void unlock()} disabled={busy}>
+              {busy ? '여는 중' : '남은 여덟 장 펼치기'}
             </PrimaryButton>
-            <p className="m-0 text-center text-[13px] text-mist">로그인됐어. 남은 이야기는 곧 열려.</p>
+            <p className="m-0 text-center text-[13px] text-mist">여덟 장을 다 쓰는 데 2~3분쯤 걸려.</p>
           </>
         )}
 

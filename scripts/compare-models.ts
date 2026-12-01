@@ -22,6 +22,9 @@ const RUNS: Array<{ model: string; effort: LlmEffort }> = (process.env.COMPARE_R
     return { model: model!, effort: (effort ?? 'medium') as LlmEffort };
   });
 
+/** 생성할 챕터. 기본은 무료 두 장. 예: COMPARE_CHAPTERS=0,1,2,3,4,5,6,7,8,9 */
+const CHAPTER_NOS = (process.env.COMPARE_CHAPTERS ?? '0,1').split(',').map(Number);
+
 const chart = calculateSaju({ year: 1997, month: 9, day: 21, hour: 7, minute: 40, calendar: 'solar', gender: 'female' });
 const facts = buildFacts(chart, {
   nickname: '지안',
@@ -32,7 +35,7 @@ const facts = buildFacts(chart, {
 const results: unknown[] = [];
 for (const run of RUNS) {
   const provider = getLlmProvider(run);
-  for (const chapterNo of [0, 1]) {
+  for (const chapterNo of CHAPTER_NOS) {
     try {
       const g = await generateChapter(provider, facts, chapterNo);
       const cost = costUsd(run.model, g.usage);

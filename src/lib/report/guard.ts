@@ -23,6 +23,9 @@ export const BANNED_PATTERNS: BannedPattern[] = [
   { pattern: /(^|\n)\s*([#*-]|\d+\.)\s/, reason: '마크다운·목록 기호' },
 ];
 
+/** 문단 하나의 기본 최대 글자 수 */
+export const DEFAULT_MAX_PARAGRAPH_LENGTH = 480;
+
 export interface GuardResult {
   ok: boolean;
   problems: string[];
@@ -43,7 +46,8 @@ export function checkChapter(content: ChapterContent, shape: ChapterShape): Guar
   }
   if (content.keywords.some((k) => k.length > 8)) problems.push('키워드가 너무 김');
   if (content.headline.length > 40) problems.push('headline이 너무 김');
-  if (content.paragraphs.some((p) => p.length > 420)) problems.push('문단이 너무 김');
+  const maxLength = shape.maxParagraphLength ?? DEFAULT_MAX_PARAGRAPH_LENGTH;
+  if (content.paragraphs.some((p) => p.length > maxLength)) problems.push(`문단이 너무 김 (${maxLength}자 이내)`);
 
   const joined = texts.join('\n');
   for (const { pattern, reason } of BANNED_PATTERNS) {

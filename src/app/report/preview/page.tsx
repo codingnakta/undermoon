@@ -13,6 +13,8 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
 
   const report = await loadMyReport(supabase, user.id, Boolean(user.is_anonymous));
   if (!report) redirect('/start');
+  // 이미 남은 장을 연 계정이면 전체 리포트로 보낸다
+  if (!report.isAnonymous && report.hasPaid) redirect('/report');
 
   const { login } = await searchParams;
   return <PreviewView report={report} loginResult={login === 'exists' || login === 'failed' ? login : null} />;

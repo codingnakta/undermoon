@@ -7,7 +7,7 @@
 import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { toChartView, type ChartView } from '@/lib/chart-view';
+import { toChartDetailView, toChartView, type ChartDetailView, type ChartView } from '@/lib/chart-view';
 import { FREE_CHAPTER_NOS } from '@/lib/report/chapters';
 import type { ChapterContent } from '@/lib/report/schema';
 import type { BirthInput, SajuChart } from '@/lib/saju';
@@ -18,17 +18,27 @@ export interface MyReport {
   nickname: string;
   questions: string[];
   chart: ChartView;
+  /** 전체 리포트의 그림(오행 분포, 대운, 월별 흐름)에 쓰는 값 */
+  detail: ChartDetailView;
   /** 지금 이 사용자가 읽을 수 있는 챕터 (무료 + 결제했으면 유료) */
   chapters: Record<number, ChapterContent>;
   isAnonymous: boolean;
+  hasPaid: boolean;
+}
+
+/** 이 사용자가 결제를 마쳤는가 (0원 결제 기록 포함). 본인 권한으로 읽는다 */
+export async function hasPaid(supabase: SupabaseClient, userId: string): Promise<boolean> {
+  const { data } = await supabase.from('payments').select('id').eq('user_id', userId).eq('status', 'paid').limit(1);
+  return (data?.length ?? 0) > 0;
 }
 
 /** 로그인한 사용자의 리포트. 아직 정보를 입력하지 않았으면 null */
 export async function loadMyReport(supabase: SupabaseClient, userId: string, isAnonymous: boolean): Promise<MyReport | null> {
-  const [profile, chart, report] = await Promise.all([
+  const [profile, chart, report, paid] = await Promise.all([
     supabase.from('profiles').select('nickname').eq('id', userId).maybeSingle(),
     supabase.from('saju_charts').select('chart').eq('user_id', userId).maybeSingle(),
     supabase.from('reports').select('id, questions').eq('user_id', userId).maybeSingle(),
+    hasPaid(supabase, userId),
   ]);
   if (!profile.data || !chart.data || !report.data) return null;
 
@@ -38,14 +48,44 @@ export async function loadMyReport(supabase: SupabaseClient, userId: string, isA
     .eq('report_id', report.data.id)
     .order('chapter_no');
 
+  const full = chart.data.chart as SajuChart;
+  const now = new Date();
   return {
     reportId: report.data.id as string,
     nickname: profile.data.nickname as string,
     questions: (report.data.questions as string[]) ?? [],
-    chart: toChartView(chart.data.chart as SajuChart),
+    chart: toChartView(full),
+    detail: toChartDetailView(full, { year: now.getFullYear(), month: now.getMonth() + 1 }),
     chapters: Object.fromEntries((chapters.data ?? []).map((c) => [c.chapter_no as number, c.content as ChapterContent])),
     isAnonymous,
+    hasPaid: paid,
   };
+}
+
+export type UnlockResult = { ok: true } | { ok: false; reason: 'payment-required' | 'failed' };
+
+/**
+ * 남은 챕터를 연다. 가격이 0원이면 결제 창 없이 0원 결제 기록을 남긴다.
+ * 그 기록이 있어야 유료 챕터를 읽을 수 있으므로, 나중에 가격을 정해도 같은 조건이 그대로 쓰인다.
+ */
+export async function unlockReport(supabase: SupabaseClient, userId: string, price: number): Promise<UnlockResult> {
+  if (await hasPaid(supabase, userId)) return { ok: true };
+  if (price > 0) return { ok: false, reason: 'payment-required' };
+
+  const admin = getAdminSupabase();
+  const payment = await admin.from('payments').insert({ user_id: userId, amount: 0, status: 'paid', provider: 'free' });
+  if (payment.error) return { ok: false, reason: 'failed' };
+  await admin.from('reports').update({ status: 'generating', updated_at: new Date().toISOString() }).eq('user_id', userId);
+  return { ok: true };
+}
+
+/** 열 장이 모두 저장됐으면 리포트를 완료로 표시한다 */
+export async function markCompleteIfDone(reportId: string, chapterCount: number): Promise<void> {
+  const admin = getAdminSupabase();
+  const { count } = await admin.from('report_chapters').select('chapter_no', { count: 'exact', head: true }).eq('report_id', reportId);
+  if ((count ?? 0) >= chapterCount) {
+    await admin.from('reports').update({ status: 'complete', updated_at: new Date().toISOString() }).eq('id', reportId);
+  }
 }
 
 export type CreateReportResult = { ok: true } | { ok: false; reason: 'exists' | 'failed' };

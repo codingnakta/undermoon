@@ -19,4 +19,6 @@ export type ChapterContent = z.infer<typeof ChapterContentSchema>;
 export interface ChapterShape {
   paragraphs: [min: number, max: number];
   keywords: [min: number, max: number];
+  /** 문단 하나의 최대 글자 수. 없으면 기본값 */
+  maxParagraphLength?: number;
 }

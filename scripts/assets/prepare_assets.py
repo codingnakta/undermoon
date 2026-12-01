@@ -96,6 +96,8 @@ SEAL_INK_T = 48        # alpha >= this is stamp ink
 SEAL_KEEP_RADIUS = 4   # px of soft edge kept around ink
 SEAL_MIN_ALPHA = 6     # anything fainter is dropped
 SEAL_PAD = 6           # px of transparent padding around the stamp
+# rows of paper.png (1086x1448) used as the repeatable middle of the letter
+LETTER_MID_ROWS = (415, 861)
 
 EIGHT = np.ones((3, 3), bool)
 
@@ -389,12 +391,32 @@ def build_seal() -> None:
           f"{out.shape[1]}x{out.shape[0]}")
 
 
+def build_letter_slices() -> None:
+    """Cut the letter paper into three pieces so a long letter can grow.
+
+    The top piece carries the moon motif, the bottom piece the red thread.
+    The middle piece is plain paper whose torn edges sit at the same x at
+    its first and last row, so it repeats vertically without a visible step.
+    """
+    paper = Image.open(OUT / "letter" / "paper.png")
+    width, height = paper.size
+    for name, (y0, y1) in {
+        "paper-top": (0, LETTER_MID_ROWS[0]),
+        "paper-mid": LETTER_MID_ROWS,
+        "paper-bottom": (LETTER_MID_ROWS[1], height),
+    }.items():
+        part = paper.crop((0, y0, width, y1))
+        part.save(OUT / "letter" / f"{name}.png")
+        print(f"letter/{name}.png  {part.size[0]}x{part.size[1]}")
+
+
 def main() -> None:
     copy_originals()
     build_frames()
     build_ilgan()
     build_ohaeng()
     build_seal()
+    build_letter_slices()
 
 
 if __name__ == "__main__":

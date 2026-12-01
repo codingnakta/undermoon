@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { calculateSaju } from '@/lib/saju';
 import { buildFacts, RARITY_PHRASE } from '@/lib/report/facts';
 import { checkChapter } from '@/lib/report/guard';
-import { buildContextBlock, buildInstruction, CHAPTER_INSTRUCTIONS, WOLHA_SYSTEM_PROMPT } from '@/lib/report/prompt';
+import { buildContextBlock, buildInstruction, CHAPTER_INSTRUCTIONS, shapeFor, WOLHA_SYSTEM_PROMPT } from '@/lib/report/prompt';
 import { CHAPTERS, FREE_CHAPTER_NOS } from '@/lib/report/chapters';
 import type { ChapterContent } from '@/lib/report/schema';
 
@@ -104,10 +104,19 @@ describe('프롬프트', () => {
     }
   });
 
+  it('열 개 챕터 모두 지시가 있고, 8장은 질문 수만큼 문단을 쓴다', () => {
+    for (let no = 0; no <= 9; no++) expect(buildInstruction(no)).toContain(`[${no}장`);
+    expect(buildInstruction(8, { questionCount: 2 })).toContain('paragraphs도 정확히 2개');
+    expect(shapeFor(8, 2).paragraphs).toEqual([2, 2]);
+    expect(shapeFor(8, 0).paragraphs).toEqual([1, 1]);
+    expect(shapeFor(3, 2)).toEqual(CHAPTER_INSTRUCTIONS[3]!.shape);
+    expect(buildInstruction(9)).toContain('장난기를 빼고');
+  });
+
   it('무료 챕터(0, 1)의 지시가 있다', () => {
     expect(FREE_CHAPTER_NOS).toEqual([0, 1]);
     for (const no of FREE_CHAPTER_NOS) expect(buildInstruction(no)).toContain(`[${no}장`);
-    expect(buildInstruction(1, '문단 수가 3개가 아님')).toContain('고칠 점: 문단 수가 3개가 아님');
+    expect(buildInstruction(1, { retryNote: '문단 수가 3개가 아님' })).toContain('고칠 점: 문단 수가 3개가 아님');
     expect(() => buildInstruction(99)).toThrow();
   });
 

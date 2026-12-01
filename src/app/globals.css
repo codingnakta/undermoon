@@ -25,6 +25,13 @@
   --color-el-metal: #55524b;
   --color-el-water: #27405e;
 
+  /* 오행색: 밤 바탕 위에 올리는 그림(차트)용. 위의 색을 밝게 한 것 */
+  --color-night-wood: #6fa580;
+  --color-night-fire: #d9644f;
+  --color-night-earth: #cda64f;
+  --color-night-metal: #bdb8ac;
+  --color-night-water: #6d8fb8;
+
   --font-display: var(--font-song-myung), "Gowun Batang", "Apple SD Gothic Neo", serif;
   --font-body: var(--font-gowun-batang), "Apple SD Gothic Neo", "Malgun Gothic", serif;
   --font-hanja: var(--font-noto-serif-kr), "Songti SC", serif;
@@ -104,4 +111,11 @@ body {
     0%, 100% { opacity: 0.45; }
     50% { opacity: 1; }
   }
+}
+
+/* 편지지의 가운데 조각: 무늬 없는 종이를 세로로 반복한다 (이미지를 늘리지 않는다) */
+.letter-mid {
+  background-image: url('/assets/letter/paper-mid.png');
+  background-size: 100% auto;
+  background-repeat: repeat-y;
 }
