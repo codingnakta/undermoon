@@ -234,7 +234,13 @@ def resize_rgba(arr: np.ndarray, size: tuple[int, int]) -> np.ndarray:
     res = [np.asarray(Image.fromarray(c, "F").resize(size, Image.LANCZOS))
            for c in chans]
     ra = np.clip(res[3], 0, 255)
-    ra[ra < 3] = 0  # Lanczos ringing
+    ra[ra < 3] = 0
+    # Lanczos ringing leaves detached, barely visible (alpha < ~6) islands a
+    # couple of px off the edge: drop every island that never gets solid.
+    lab, n = ndi.label(ra > 0, structure=EIGHT)
+    if n:
+        peak = ndi.maximum(ra, lab, np.arange(1, n + 1))
+        ra[np.isin(lab, np.flatnonzero(peak < 32) + 1)] = 0
     out = np.zeros((size[1], size[0], 4), np.float32)
     nz = ra > 0
     for c in range(3):
@@ -370,6 +376,10 @@ def build_seal() -> None:
     stamp = np.isin(lab, keep_ids)
     region = ndi.distance_transform_edt(~stamp) <= SEAL_KEEP_RADIUS
     a = np.where(region & (alpha >= SEAL_MIN_ALPHA), alpha, 0).astype(np.uint8)
+    # faint dust right next to the stamp that never reaches ink strength
+    dust, nd = ndi.label(a > 0, structure=EIGHT)
+    peak = ndi.maximum(a, dust, np.arange(1, nd + 1))
+    a[np.isin(dust, np.flatnonzero(peak < SEAL_INK_T) + 1)] = 0
     out = np.dstack([img[..., :3], a])
     x0, y0, x1, y1 = bbox(a > 0)
     p = SEAL_PAD
