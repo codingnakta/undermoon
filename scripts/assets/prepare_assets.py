@@ -73,9 +73,11 @@ TRUSTED_ALPHA = 200  # pixels this opaque are trusted: they may donate colour
 RIM_DEPTH = 2.0      # trusted pixels shallower than this (px) are "rim"
 RIM_SEARCH = 2       # px radius a rim pixel searches inward for its outline
 OUTER_SEARCH = 3     # same, for the soft (untrusted) pixels around the shape
-REMATTE_TOL = 14.0   # max per-channel change allowed on the ivory page
+REMATTE_TOL = 9.0    # max per-channel change allowed on the ivory page
 MIN_COVER = 0.45     # only pixels that are at least this much "outline" are
                      # re-matted; lighter ones (soft cream fades) are left alone
+FADE_WIDTH = 2       # soft areas that fit a disc of this radius are treated
+                     # as intentional fades and are never re-matted
 # Soft edges: besides the KEEP_RADIUS ring, pixels at least SOFT_ALPHA opaque
 # that hang on to the shape are kept up to SOFT_RADIUS px away (watercolour
 # style fades).  The background remover's noise is fainter than that.
@@ -130,6 +132,11 @@ def solid_components(alpha: np.ndarray):
 LUMA = np.array([0.299, 0.587, 0.114], np.float32)
 
 
+def disc(r: int) -> np.ndarray:
+    y, x = np.ogrid[-r:r + 1, -r:r + 1]
+    return x * x + y * y <= r * r + 1
+
+
 def rematte(rgb: np.ndarray, alpha: np.ndarray):
     """Re-matte the soft edge pixels and the 1px rim of a cut-out.
 
@@ -147,6 +154,8 @@ def rematte(rgb: np.ndarray, alpha: np.ndarray):
         must really explain the pixel's colour;
       * the pixel must be at least MIN_COVER "outline" - light soft fades
         are artwork, not halo, and are left alone;
+      * wide soft areas (more than ~2*FADE_WIDTH px across) are intentional
+        fades and are skipped together with the pixels bordering them;
       * trusted pixels deeper than the rim keep colour and alpha exactly.
     Among acceptable donors the darkest wins.
     """
@@ -158,6 +167,11 @@ def rematte(rgb: np.ndarray, alpha: np.ndarray):
     trusted = alpha >= TRUSTED_ALPHA
     depth = ndi.distance_transform_edt(trusted).astype(np.float32)
     band = (alpha > 0) & (depth < RIM_DEPTH)
+    # wide soft areas are artwork (watercolour fades), not halo: keep them
+    # and the trusted pixels bordering them out of the band
+    soft = ~trusted & (alpha >= SOFT_ALPHA)
+    fade = ndi.binary_opening(soft, structure=disc(FADE_WIDTH))
+    band &= ~ndi.binary_dilation(fade, structure=disc(2))
     on_page = c * a01[..., None] + page * (1 - a01[..., None])
     on_page_l = on_page @ LUMA
     c_l = c @ LUMA
