@@ -21,7 +21,7 @@ export default function LandingPage() {
 
         <div className="text-on-art absolute inset-x-6 top-6 flex items-center justify-between text-[13px] text-moon">
           <span className="tracking-[3px]">{APP_NAME_HANJA}</span>
-          <span>사주 리포트</span>
+          <span>사주 풀이</span>
         </div>
 
         <div className="absolute right-[22px] top-[76px] flex flex-col items-center gap-3">

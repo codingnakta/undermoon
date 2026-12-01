@@ -8,6 +8,8 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { toChartDetailView, toChartView, type ChartDetailView, type ChartView } from '@/lib/chart-view';
+import { loadPortraitViews, type PortraitView } from '@/lib/data/portrait';
+import type { PortraitKind, PreferredGender } from '@/lib/portrait/spec';
 import { FREE_CHAPTER_NOS } from '@/lib/report/chapters';
 import type { ChapterContent } from '@/lib/report/schema';
 import type { BirthInput, SajuChart } from '@/lib/saju';
@@ -24,6 +26,8 @@ export interface MyReport {
   chapters: Record<number, ChapterContent>;
   isAnonymous: boolean;
   hasPaid: boolean;
+  /** 인연의 초상 두 장. 남은 장을 연 계정에만 있다 */
+  portraits: Record<PortraitKind, PortraitView> | null;
 }
 
 /** 이 사용자가 결제를 마쳤는가 (0원 결제 기록 포함). 본인 권한으로 읽는다 */
@@ -37,7 +41,7 @@ export async function loadMyReport(supabase: SupabaseClient, userId: string, isA
   const [profile, chart, report, paid] = await Promise.all([
     supabase.from('profiles').select('nickname').eq('id', userId).maybeSingle(),
     supabase.from('saju_charts').select('chart').eq('user_id', userId).maybeSingle(),
-    supabase.from('reports').select('id, questions').eq('user_id', userId).maybeSingle(),
+    supabase.from('reports').select('id, questions, preferred_gender').eq('user_id', userId).maybeSingle(),
     hasPaid(supabase, userId),
   ]);
   if (!profile.data || !chart.data || !report.data) return null;
@@ -50,6 +54,10 @@ export async function loadMyReport(supabase: SupabaseClient, userId: string, isA
 
   const full = chart.data.chart as SajuChart;
   const now = new Date();
+  const preferred = ((report.data.preferred_gender as PreferredGender | null) ?? 'any');
+  const portraits = !isAnonymous && paid
+    ? await loadPortraitViews(supabase, report.data.id as string, full, preferred)
+    : null;
   return {
     reportId: report.data.id as string,
     nickname: profile.data.nickname as string,
@@ -59,6 +67,7 @@ export async function loadMyReport(supabase: SupabaseClient, userId: string, isA
     chapters: Object.fromEntries((chapters.data ?? []).map((c) => [c.chapter_no as number, c.content as ChapterContent])),
     isAnonymous,
     hasPaid: paid,
+    portraits,
   };
 }
 
@@ -96,7 +105,7 @@ export type CreateReportResult = { ok: true } | { ok: false; reason: 'exists' | 
  */
 export async function createReport(
   supabase: SupabaseClient, userId: string,
-  input: { nickname: string; questions: string[]; birth: BirthInput; chart: SajuChart },
+  input: { nickname: string; questions: string[]; preferredGender: PreferredGender; birth: BirthInput; chart: SajuChart },
 ): Promise<CreateReportResult> {
   const { birth, chart } = input;
 
@@ -124,7 +133,7 @@ export async function createReport(
   if (chartInsert.error) return { ok: false, reason: 'failed' };
 
   const reportInsert = await admin.from('reports').upsert(
-    { user_id: userId, questions: input.questions, status: 'preview' },
+    { user_id: userId, questions: input.questions, preferred_gender: input.preferredGender, status: 'preview' },
     { onConflict: 'user_id' },
   );
   if (reportInsert.error) return { ok: false, reason: 'failed' };
@@ -137,13 +146,14 @@ export async function loadChartForGeneration(supabase: SupabaseClient, userId: s
   const [profile, chart, report] = await Promise.all([
     supabase.from('profiles').select('nickname').eq('id', userId).maybeSingle(),
     supabase.from('saju_charts').select('chart').eq('user_id', userId).maybeSingle(),
-    supabase.from('reports').select('id, questions').eq('user_id', userId).maybeSingle(),
+    supabase.from('reports').select('id, questions, preferred_gender').eq('user_id', userId).maybeSingle(),
   ]);
   if (!profile.data || !chart.data || !report.data) return null;
   return {
     reportId: report.data.id as string,
     nickname: profile.data.nickname as string,
     questions: (report.data.questions as string[]) ?? [],
+    preferredGender: ((report.data.preferred_gender as PreferredGender | null) ?? 'any'),
     chart: chart.data.chart as SajuChart,
   };
 }

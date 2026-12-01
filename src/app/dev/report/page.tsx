@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { ReportView } from '@/app/report/ReportView';
 import { toChartDetailView, toChartView } from '@/lib/chart-view';
 import type { MyReport } from '@/lib/data/report';
+import { describePortrait, pickPortraits, PORTRAIT_TITLE } from '@/lib/portrait/spec';
 import { calculateSaju } from '@/lib/saju';
 import { SAMPLE_CHAPTERS, SAMPLE_QUESTIONS } from './sample';
 
@@ -24,6 +25,8 @@ export default async function DevReportPage({ searchParams }: { searchParams: Pr
   const last = upto === undefined ? 9 : Number(upto);
   const chapters = Object.fromEntries(Object.entries(SAMPLE_CHAPTERS).filter(([no]) => Number(no) <= last));
 
+  const specs = pickPortraits(chart, 'male');
+
   const report: MyReport = {
     reportId: 'sample',
     nickname: '지안',
@@ -33,6 +36,10 @@ export default async function DevReportPage({ searchParams }: { searchParams: Pr
     chapters,
     isAnonymous: false,
     hasPaid: true,
+    portraits: {
+      lover: { kind: 'lover', title: PORTRAIT_TITLE.lover, nature: describePortrait(specs.lover).nature, url: null },
+      friend: { kind: 'friend', title: PORTRAIT_TITLE.friend, nature: describePortrait(specs.friend).nature, url: null },
+    },
   };
   return <ReportView report={report} generate={false} />;
 }

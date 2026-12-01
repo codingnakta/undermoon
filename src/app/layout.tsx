@@ -9,7 +9,7 @@ const notoSerifKr = Noto_Serif_KR({ weight: ['600', '900'], variable: '--font-no
 
 export const metadata: Metadata = {
   title: APP_NAME,
-  description: `${APP_TAGLINE}. 달의 신선 월하가 내 사주를 풀어 주는 개인 사주 리포트.`,
+  description: `${APP_TAGLINE}. 달의 신선 월하가 내 사주를 풀어 주는 사주 풀이.`,
 };
 
 export const viewport: Viewport = {

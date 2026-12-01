@@ -24,7 +24,7 @@ export const BANNED_PATTERNS: BannedPattern[] = [
 ];
 
 /** 문단 하나의 기본 최대 글자 수 */
-export const DEFAULT_MAX_PARAGRAPH_LENGTH = 480;
+export const DEFAULT_MAX_PARAGRAPH_LENGTH = 700;
 
 export interface GuardResult {
   ok: boolean;

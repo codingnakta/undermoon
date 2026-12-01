@@ -29,6 +29,7 @@ const chart = calculateSaju({ year: 1997, month: 9, day: 21, hour: 7, minute: 40
 const facts = buildFacts(chart, {
   nickname: '지안',
   questions: ['올해 이직해도 될까?'],
+  preferredGender: 'male',
   today: { year: 2026, month: 12 },
 });
 

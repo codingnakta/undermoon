@@ -3,6 +3,8 @@
  * 모델은 여기 적힌 것만 근거로 글을 쓴다. 한 사용자의 모든 챕터가 같은 자료를 쓴다.
  */
 import { ILGAN_EMBLEM } from '@/lib/assets';
+import { pickLucky } from '@/lib/lucky';
+import { describePortrait, pickPortraits, type PreferredGender } from '@/lib/portrait/spec';
 import { ELEMENT_KO, currentDaeun, type Element, type Pillar, type SajuChart } from '@/lib/saju';
 
 /** 희귀도 등급을 글에 쓸 수 있는 말로. 수치는 여기 적힌 것만 쓴다 */
@@ -44,6 +46,8 @@ function pillarFact(p: Pillar, isDay = false) {
 export interface FactsContext {
   nickname: string;
   questions: string[];
+  /** 끌리는 쪽 (정보 입력에서 고른 값) */
+  preferredGender: PreferredGender;
   /** "지금 지나는 대운"을 정하는 기준 날짜 */
   today: { year: number; month: number };
 }
@@ -51,6 +55,10 @@ export interface FactsContext {
 export function buildFacts(chart: SajuChart, ctx: FactsContext) {
   const dm = chart.dayMaster;
   const now = currentDaeun(chart, ctx.today.year, ctx.today.month);
+  const portraits = pickPortraits(chart, ctx.preferredGender);
+  const lover = describePortrait(portraits.lover);
+  const friend = describePortrait(portraits.friend);
+  const lucky = pickLucky(chart);
   const countsKo = Object.fromEntries(
     (Object.keys(chart.elements.counts) as Element[]).map((e) => [ELEMENT_KO[e], chart.elements.counts[e]]),
   );
@@ -61,6 +69,12 @@ export function buildFacts(chart: SajuChart, ctx: FactsContext) {
     태어난_시간을_아는가: chart.time.hourKnown,
     글자_수: chart.time.hourKnown ? '여덟 글자' : '여섯 글자 (시주 없음)',
     사용자가_적은_질문: ctx.questions,
+    끌리는_쪽: { male: '남자', female: '여자', any: '상관없음' }[ctx.preferredGender],
+    // 화면에 초상으로 걸리는 두 사람. 오행과 성별은 코드가 사주에서 정했다
+    인연의_초상: {
+      연인: { 성별: lover.gender, 닮은_오행: lover.element, 결: lover.trait },
+      벗: { 성별: friend.gender, 닮은_오행: friend.element, 결: friend.trait },
+    },
     일간: {
       이름: dm.label,
       한자: dm.hanja,
@@ -80,6 +94,12 @@ export function buildFacts(chart: SajuChart, ctx: FactsContext) {
     신강신약: { 구분: chart.strength.label, 뜻: STRENGTH_MEANING[chart.strength.level] },
     이로운_오행: elements(chart.strength.favorableElements),
     부담되는_오행: elements(chart.strength.unfavorableElements),
+    // 화면에 따로 놓이는 것. 코드가 이로운 오행에서 골랐다
+    행운: {
+      닮은_오행: ELEMENT_KO[lucky.element],
+      색: lucky.colors.map((c) => c.name),
+      물건: lucky.items.map((i) => i.name),
+    },
     십성_묶음_글자_수: chart.tenGods.groups,
     사주_안의_합충: chart.natalRelations.map((r) => `${r.a}-${r.b} ${r.kind === 'stem' ? '천간' : '지지'} ${r.types.join('·')}`),
     희귀도: { 등급: `${chart.rarity.grade}등급 (1이 가장 드묾)`, 글에_쓸_표현: RARITY_PHRASE[chart.rarity.grade] },

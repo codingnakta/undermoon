@@ -4,12 +4,15 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChapterResponse } from '@/app/api/report/chapter/route';
-import { DaeunTimeline, ElementDonut, MonthFlow } from '@/components/charts';
+import type { PortraitResponse } from '@/app/api/report/portrait/route';
+import { DaeunTimeline, ElementDonut, LuckyBlock, MonthFlow } from '@/components/charts';
 import { PillarScrolls } from '@/components/PillarScrolls';
-import { Headline, LetterPaper, Paragraphs, WritingLines } from '@/components/report-parts';
+import { Headline, LetterPaper, Paragraphs, PortraitFrame, WritingLines } from '@/components/report-parts';
 import { ChapterHeading, PrimaryButton, WolhaLine } from '@/components/ui';
 import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
+import { Summary } from './Summary';
 import type { MyReport } from '@/lib/data/report';
+import { PORTRAIT_KINDS, type PortraitKind } from '@/lib/portrait/spec';
 import { CHAPTERS, type ChapterDef } from '@/lib/report/chapters';
 import type { ChapterContent } from '@/lib/report/schema';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
@@ -21,8 +24,26 @@ const PARALLEL = 2;
 /** 실패한 장을 자동으로 다시 쓰기 전에 기다리는 시간 */
 const RETRY_DELAY_MS = 8000;
 
+/** 다른 요청이 그리는 중일 때 다시 물어보는 간격과 횟수 */
+const PORTRAIT_POLL_MS = 10000;
+const PORTRAIT_POLL_LIMIT = 9;
+
 type Chapters = Record<number, ChapterContent>;
 type ChapterError = { message: string; retryable: boolean };
+type PortraitState = { url: string | null; status: 'drawing' | 'failed' | 'unavailable' | 'idle' };
+
+async function requestPortrait(kind: PortraitKind): Promise<PortraitResponse & { status: number }> {
+  try {
+    const response = await fetch('/api/report/portrait', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind }),
+    });
+    return { ...((await response.json()) as PortraitResponse), status: response.status };
+  } catch {
+    return { ok: false, message: '연결이 끊겼어.', retryable: true, status: 0 };
+  }
+}
 
 async function requestChapter(chapterNo: number): Promise<ChapterResponse> {
   try {
@@ -35,6 +56,14 @@ async function requestChapter(chapterNo: number): Promise<ChapterResponse> {
   } catch {
     return { ok: false, message: '연결이 끊겼어. 한 번 더 해 볼까.', retryable: true };
   }
+}
+
+/** 8장의 문단을 질문별로 묶는다. 문단 수가 질문 수의 배수가 아니면 하나씩 짝짓는다 */
+function answerGroups(paragraphs: string[], questionCount: number): string[][] {
+  const per = questionCount > 0 && paragraphs.length % questionCount === 0 ? paragraphs.length / questionCount : 1;
+  const groups: string[][] = [];
+  for (let i = 0; i < paragraphs.length; i += per) groups.push(paragraphs.slice(i, i + per));
+  return groups;
 }
 
 function Keywords({ items, lastIsWeak }: { items: string[]; lastIsWeak?: boolean }) {
@@ -60,7 +89,29 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
   const [chapters, setChapters] = useState<Chapters>(report.chapters);
   const [writing, setWriting] = useState<Set<number>>(new Set());
   const [errors, setErrors] = useState<Record<number, ChapterError>>({});
+  const [portraits, setPortraits] = useState<Record<PortraitKind, PortraitState>>(() => ({
+    lover: { url: report.portraits?.lover.url ?? null, status: 'idle' },
+    friend: { url: report.portraits?.friend.url ?? null, status: 'idle' },
+  }));
   const started = useRef(false);
+
+  /** 초상 한 장을 건다. 다른 요청이 이미 그리는 중이면 끝날 때까지 기다렸다가 받아 온다 */
+  const draw = useCallback(async (kind: PortraitKind) => {
+    setPortraits((prev) => ({ ...prev, [kind]: { url: null, status: 'drawing' } }));
+    for (let attempt = 0; attempt <= PORTRAIT_POLL_LIMIT; attempt++) {
+      const result = await requestPortrait(kind);
+      if (result.ok) {
+        setPortraits((prev) => ({ ...prev, [kind]: { url: result.url, status: 'idle' } }));
+        return;
+      }
+      if (result.status !== 409) {
+        setPortraits((prev) => ({ ...prev, [kind]: { url: null, status: result.retryable ? 'failed' : 'unavailable' } }));
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, PORTRAIT_POLL_MS));
+    }
+    setPortraits((prev) => ({ ...prev, [kind]: { url: null, status: 'failed' } }));
+  }, []);
 
   const write = useCallback(async (missing: number[]) => {
     const queue = [...missing];
@@ -99,7 +150,11 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
     started.current = true;
     const missing = CHAPTERS.map((c) => c.no).filter((no) => !report.chapters[no]);
     if (missing.length > 0) void write(missing);
-  }, [generate, report.chapters, write]);
+    // 초상은 글과 따로, 동시에 그린다
+    for (const kind of PORTRAIT_KINDS) {
+      if (report.portraits && !report.portraits[kind].url) void draw(kind);
+    }
+  }, [generate, report.chapters, report.portraits, write, draw]);
 
   async function leave() {
     await getBrowserSupabase().auth.signOut();
@@ -150,6 +205,43 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
         {visual}
         {c ? <Paragraphs items={c.paragraphs} /> : pending(def)}
         {c && after?.(c)}
+      </section>
+    );
+  };
+
+  /** 초상이 걸리는 장: 대사 → 한 줄 → 앞 문단 → 초상 → 뒤 문단 */
+  const withPortrait = (no: number, kind: PortraitKind, splitAt: number) => {
+    const def = CHAPTERS[no]!;
+    const c = chapters[no];
+    const view = report.portraits?.[kind];
+    const frame = view && (
+      <PortraitFrame
+        title={view.title}
+        nature={view.nature}
+        url={portraits[kind].url}
+        status={portraits[kind].status}
+        onRetry={generate ? () => void draw(kind) : undefined}
+      />
+    );
+    return (
+      <section key={no} className="flex flex-col gap-7" aria-label={def.title}>
+        {heading(def)}
+        {c ? (
+          <>
+            <div className="rise flex flex-col gap-6">
+              <WolhaLine face={c.face}>{c.opening}</WolhaLine>
+              <Headline>{c.headline}</Headline>
+            </div>
+            <Paragraphs items={c.paragraphs.slice(0, splitAt)} />
+            {frame}
+            <Paragraphs items={c.paragraphs.slice(splitAt)} />
+          </>
+        ) : (
+          <>
+            {frame}
+            {pending(def)}
+          </>
+        )}
       </section>
     );
   };
@@ -226,10 +318,14 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
         )}
       </section>
 
-      {standard(2, <ElementDonut elements={detail.elements} strengthLabel={detail.strength.label} dayMasterLabel={dm.label} />)}
+      {standard(
+        2,
+        <ElementDonut elements={detail.elements} strengthLabel={detail.strength.label} dayMasterLabel={dm.label} />,
+        () => <LuckyBlock lucky={detail.lucky} />,
+      )}
       {standard(3, undefined, (c) => <Keywords items={c.keywords} />)}
-      {standard(4)}
-      {standard(5)}
+      {withPortrait(4, 'lover', 3)}
+      {withPortrait(5, 'friend', 2)}
       {standard(6, <DaeunTimeline daeun={detail.daeun} />)}
       {standard(7, <MonthFlow yearly={detail.yearly} />)}
 
@@ -242,14 +338,18 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
               <Headline>{qna.headline}</Headline>
             </div>
             <div className="rise flex flex-col gap-7">
-              {qna.paragraphs.map((answer, i) => (
-                <div key={answer} className="flex flex-col gap-3">
+              {answerGroups(qna.paragraphs, questions.length).map((group, i) => (
+                <div key={group[0]} className="flex flex-col gap-3">
                   {questions[i] && (
                     <p className="m-0 border-l-2 border-thread pl-3 font-display text-[18px] leading-[1.5] text-moon">
                       {questions[i]}
                     </p>
                   )}
-                  <p className="m-0 text-base leading-[1.85] text-moon/90">{answer}</p>
+                  {group.map((answer) => (
+                    <p key={answer} className="m-0 text-base leading-[1.85] text-moon/90">
+                      {answer}
+                    </p>
+                  ))}
                 </div>
               ))}
             </div>
@@ -276,6 +376,8 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
           pending(CHAPTERS[9]!)
         )}
       </section>
+
+      {doneCount === CHAPTERS.length && <Summary report={report} chapters={chapters} />}
 
       <div className="flex flex-col gap-3">
         <div className="changsal" aria-hidden="true" />

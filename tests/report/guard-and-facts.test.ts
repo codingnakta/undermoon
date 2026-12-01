@@ -13,7 +13,9 @@ const good: ChapterContent = {
   paragraphs: ['너는 방에 들어서면 온도가 바뀌는 사람이야.', '가을 한복판에 뜬 해라서 조금 서늘하지.', '다섯 기운을 고르게 갖췄어.'],
   keywords: ['환한', '솔직한', '뜨거운', '금방 식는'],
 };
-const shape = CHAPTER_INSTRUCTIONS[1]!.shape;
+/** 검사 규칙 자체를 보기 위한 분량 기준: 문단 3개, 키워드 4개 */
+const shape = { paragraphs: [3, 3] as [number, number], keywords: [4, 4] as [number, number] };
+const shortShape = { paragraphs: [2, 2] as [number, number], keywords: [0, 0] as [number, number] };
 const withText = (text: string): ChapterContent => ({ ...good, paragraphs: [text, good.paragraphs[1]!, good.paragraphs[2]!] });
 
 describe('표현 규칙 검사', () => {
@@ -51,8 +53,8 @@ describe('표현 규칙 검사', () => {
   it('분량 기준: 문단 수와 키워드 수', () => {
     expect(checkChapter({ ...good, paragraphs: good.paragraphs.slice(0, 2) }, shape).ok).toBe(false);
     expect(checkChapter({ ...good, keywords: ['환한'] }, shape).ok).toBe(false);
-    expect(checkChapter({ ...good, keywords: [] }, CHAPTER_INSTRUCTIONS[0]!.shape).ok).toBe(false); // 문단이 3개라 0장 기준에 안 맞음
-    expect(checkChapter({ ...good, paragraphs: good.paragraphs.slice(0, 2), keywords: [] }, CHAPTER_INSTRUCTIONS[0]!.shape).ok).toBe(true);
+    expect(checkChapter({ ...good, keywords: [] }, shortShape).ok).toBe(false); // 문단이 3개라 기준(2개)에 안 맞음
+    expect(checkChapter({ ...good, paragraphs: good.paragraphs.slice(0, 2), keywords: [] }, shortShape).ok).toBe(true);
     expect(checkChapter({ ...good, headline: '가'.repeat(41) }, shape).ok).toBe(false);
     expect(checkChapter({ ...good, opening: '  ' }, shape).ok).toBe(false);
   });
@@ -65,7 +67,7 @@ describe('표현 규칙 검사', () => {
 
 describe('모델에 넘기는 자료', () => {
   const chart = calculateSaju({ year: 1997, month: 9, day: 21, hour: 7, minute: 40, calendar: 'solar', gender: 'female' });
-  const facts = buildFacts(chart, { nickname: '지안', questions: ['올해 이직해도 될까?'], today: { year: 2026, month: 12 } });
+  const facts = buildFacts(chart, { nickname: '지안', questions: ['올해 이직해도 될까?'], preferredGender: 'male', today: { year: 2026, month: 12 } });
 
   it('계산 결과를 그대로 옮긴다', () => {
     expect(facts.일간).toEqual({ 이름: '병화', 한자: '丙', 음양: '양', 문양: '해' });
@@ -78,6 +80,17 @@ describe('모델에 넘기는 자료', () => {
     expect(facts.사용자가_적은_질문).toEqual(['올해 이직해도 될까?']);
   });
 
+  it('초상 속 두 사람과 행운의 색·물건이 자료에 들어간다 (모델이 지어내지 않도록)', () => {
+    expect(facts.끌리는_쪽).toBe('남자');
+    expect(facts.인연의_초상.연인.성별).toBe('남자');
+    expect(['남자', '여자']).toContain(facts.인연의_초상.벗.성별);
+    expect(facts.인연의_초상.연인.닮은_오행).not.toBe(facts.인연의_초상.벗.닮은_오행);
+    expect(facts.행운.색).toHaveLength(2);
+    expect(facts.행운.물건).toHaveLength(2);
+    // 가장 채워 주면 좋은 오행으로 정한다
+    expect(facts.행운.닮은_오행).toBe(facts.인연의_초상.연인.닮은_오행);
+  });
+
   it('생년월일시 원본은 넘기지 않는다', () => {
     const text = buildContextBlock(facts);
     expect(text).not.toContain('1997');
@@ -86,13 +99,13 @@ describe('모델에 넘기는 자료', () => {
 
   it('시간을 모르면 시주가 "모름"으로 들어간다', () => {
     const c = calculateSaju({ year: 1997, month: 9, day: 21, hour: null, calendar: 'solar', gender: 'female' });
-    const f = buildFacts(c, { nickname: '지안', questions: [], today: { year: 2026, month: 12 } });
+    const f = buildFacts(c, { nickname: '지안', questions: [], preferredGender: 'any', today: { year: 2026, month: 12 } });
     expect(f.기둥.시주).toBe('모름');
     expect(f.태어난_시간을_아는가).toBe(false);
   });
 
   it('같은 사주는 언제나 같은 자료가 된다 (캐시와 재현성)', () => {
-    const again = buildFacts(chart, { nickname: '지안', questions: ['올해 이직해도 될까?'], today: { year: 2026, month: 12 } });
+    const again = buildFacts(chart, { nickname: '지안', questions: ['올해 이직해도 될까?'], preferredGender: 'male', today: { year: 2026, month: 12 } });
     expect(buildContextBlock(again)).toBe(buildContextBlock(facts));
   });
 });
@@ -106,9 +119,11 @@ describe('프롬프트', () => {
 
   it('열 개 챕터 모두 지시가 있고, 8장은 질문 수만큼 문단을 쓴다', () => {
     for (let no = 0; no <= 9; no++) expect(buildInstruction(no)).toContain(`[${no}장`);
-    expect(buildInstruction(8, { questionCount: 2 })).toContain('paragraphs도 정확히 2개');
-    expect(shapeFor(8, 2).paragraphs).toEqual([2, 2]);
-    expect(shapeFor(8, 0).paragraphs).toEqual([1, 1]);
+    // 8장은 질문 하나에 문단 두 개
+    expect(buildInstruction(8, { questionCount: 2 })).toContain('paragraphs는 정확히 4개');
+    expect(shapeFor(8, 2).paragraphs).toEqual([4, 4]);
+    expect(shapeFor(8, 1).paragraphs).toEqual([2, 2]);
+    expect(shapeFor(8, 0).paragraphs).toEqual([2, 2]);
     expect(shapeFor(3, 2)).toEqual(CHAPTER_INSTRUCTIONS[3]!.shape);
     expect(buildInstruction(9)).toContain('장난기를 빼고');
   });

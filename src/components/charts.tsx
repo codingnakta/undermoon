@@ -2,6 +2,7 @@
  * 리포트에 들어가는 그림. 이미지가 아니라 코드로 그린다.
  */
 import type { ChartDetailView } from '@/lib/chart-view';
+import { LUCKY_ITEM_IMAGES_READY, type LuckyPick } from '@/lib/lucky';
 import type { Element } from '@/lib/saju';
 
 const ELEMENT_ORDER: Element[] = ['wood', 'fire', 'earth', 'metal', 'water'];
@@ -138,6 +139,41 @@ export function MonthFlow({ yearly }: { yearly: ChartDetailView['yearly'] }) {
         <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-brass/55" aria-hidden="true" />평이한 달</li>
         <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-night-water" aria-hidden="true" />쉬어갈 달</li>
         <li>숫자는 양력 달 (절기 기준)</li>
+      </ul>
+    </div>
+  );
+}
+
+/** 행운의 색과 물건. 이로운 오행에서 코드가 고른 것을 보여 준다 */
+export function LuckyBlock({ lucky }: { lucky: LuckyPick }) {
+  return (
+    <div className="flex flex-col gap-4 border-y border-moon/15 py-5">
+      <div className="flex items-baseline justify-between">
+        <h3 className="m-0 font-display text-lg font-normal tracking-[1px] text-brass">행운의 색과 물건</h3>
+        <span className="text-[13px] text-mist">
+          {ELEMENT_KO[lucky.element]}({ELEMENT_NATURE[lucky.element]})의 기운을 채우는 것
+        </span>
+      </div>
+      <ul className="m-0 flex list-none gap-5 p-0">
+        {lucky.colors.map((c) => (
+          <li key={c.name} className="flex items-center gap-2.5 text-[15px] text-moon">
+            <span className="size-9 shrink-0 rounded-full ring-1 ring-moon/30" style={{ background: c.hex }} aria-hidden="true" />
+            {c.name}
+          </li>
+        ))}
+      </ul>
+      <ul className="m-0 flex list-none gap-5 p-0">
+        {lucky.items.map((item) => (
+          <li key={item.key} className="flex flex-col items-center gap-2 text-sm text-moon">
+            {LUCKY_ITEM_IMAGES_READY ? (
+              <span className="moon flex size-[92px] items-center justify-center rounded-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/assets/lucky/${item.key}.png`} alt="" className="size-[68px] object-contain" />
+              </span>
+            ) : null}
+            <span className={LUCKY_ITEM_IMAGES_READY ? '' : 'rounded-full border border-brass px-3.5 py-1.5'}>{item.name}</span>
+          </li>
+        ))}
       </ul>
     </div>
   );

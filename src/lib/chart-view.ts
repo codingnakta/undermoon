@@ -1,6 +1,7 @@
 /**
  * 화면에 내려 주는 사주 요약. 계산 결과 전체가 아니라 화면에 필요한 값만 담는다.
  */
+import { pickLucky, type LuckyPick } from '@/lib/lucky';
 import type { BirthInput, Element, Pillar, SajuChart } from '@/lib/saju';
 
 export interface PillarView {
@@ -75,6 +76,8 @@ export interface ChartDetailView {
     lacking: Element[];
   };
   strength: { label: string; level: SajuChart['strength']['level']; favorable: Element[] };
+  /** 행운의 색과 물건 */
+  lucky: LuckyPick;
   daeun: {
     forward: boolean;
     approximate: boolean;
@@ -116,6 +119,7 @@ export function toChartDetailView(chart: SajuChart, today: { year: number; month
       level: chart.strength.level,
       favorable: chart.strength.favorableElements,
     },
+    lucky: pickLucky(chart),
     daeun: {
       forward: chart.daeun.forward,
       approximate: chart.daeun.approximate,

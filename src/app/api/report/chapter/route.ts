@@ -57,6 +57,7 @@ export async function POST(request: Request) {
   const facts = buildFacts(source.chart, {
     nickname: source.nickname,
     questions: source.questions,
+    preferredGender: source.preferredGender,
     today: { year: now.getFullYear(), month: now.getMonth() + 1 },
   });
 

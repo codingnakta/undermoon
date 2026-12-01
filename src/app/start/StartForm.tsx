@@ -74,6 +74,7 @@ export function StartForm() {
   const [hour, setHour] = useState('');
   const [minute, setMinute] = useState('');
   const [gender, setGender] = useState<'female' | 'male' | ''>('');
+  const [preferredGender, setPreferredGender] = useState<'female' | 'male' | 'any' | ''>('');
   const [questions, setQuestions] = useState<string[]>(['']);
 
   const setQuestion = (i: number, v: string) => setQuestions((qs) => qs.map((q, j) => (j === i ? v : q)));
@@ -83,6 +84,7 @@ export function StartForm() {
     if (!year || !month || !day) return { ok: false, field: 'birth', message: '생년월일을 모두 적어 줘.' };
     if (!hourUnknown && hour === '') return { ok: false, field: 'birth', message: '태어난 시간을 적거나 「모름」을 골라 줘.' };
     if (!gender) return { ok: false, field: 'birth', message: '성별을 골라 줘.' };
+    if (!preferredGender) return { ok: false, field: 'preferredGender', message: '마음이 가는 쪽을 골라 줘.' };
     if (!questions.some((q) => q.trim())) return { ok: false, field: 'questions', message: '궁금한 걸 하나는 적어 줘.' };
     return null;
   }
@@ -91,7 +93,7 @@ export function StartForm() {
     e.preventDefault();
     const invalid = validate();
     setError(invalid);
-    if (invalid || !gender) return;
+    if (invalid || !gender || !preferredGender) return;
     const form = {
       nickname,
       birth: {
@@ -101,6 +103,7 @@ export function StartForm() {
         calendar, isLeapMonth: calendar === 'lunar' && isLeapMonth, gender,
       },
       questions,
+      preferredGender,
     };
     startTransition(async () => {
       // 가입 없이 시작한다: 로그인 상태가 없으면 익명 계정을 만든다
@@ -170,7 +173,15 @@ export function StartForm() {
         </div>
       </Field>
 
-      <Field label="뭐가 제일 궁금해" hint="여기 적은 건 리포트 끝에서 따로 답해 줄게." error={errorFor('questions')}>
+      <Field label="마음이 가는 쪽" hint="연애 이야기를 풀 때 써." error={errorFor('preferredGender')}>
+        <div className="flex gap-2" role="radiogroup" aria-label="마음이 가는 쪽">
+          <Choice name="preferredGender" value="male" checked={preferredGender === 'male'} onChange={() => setPreferredGender('male')}>남자</Choice>
+          <Choice name="preferredGender" value="female" checked={preferredGender === 'female'} onChange={() => setPreferredGender('female')}>여자</Choice>
+          <Choice name="preferredGender" value="any" checked={preferredGender === 'any'} onChange={() => setPreferredGender('any')}>상관없어</Choice>
+        </div>
+      </Field>
+
+      <Field label="뭐가 제일 궁금해" hint="여기 적은 건 풀이 끝에서 따로 답해 줄게." error={errorFor('questions')}>
         {questions.map((q, i) => (
           <input
             key={i}

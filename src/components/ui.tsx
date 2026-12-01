@@ -27,18 +27,23 @@ export function PrimaryButton(props: ComponentProps<'button'>) {
   return <button {...props} className={primaryClass} />;
 }
 
+/** 원 안에서 얼굴을 얼마나 키울지, 어디를 중심으로 키울지 (표정 컷 5종 공통) */
+const FACE_ZOOM = 1.75;
+const FACE_CENTER = '50% 30%';
+
 /** 월하의 얼굴 컷과 대사 */
 export function WolhaLine({ face, children }: { face: WolhaFace; children: ReactNode }) {
   return (
     <div className="flex items-start gap-3.5">
-      <div className="size-[76px] shrink-0 overflow-hidden rounded-full border border-brass bg-moon">
+      <div className="size-[84px] shrink-0 overflow-hidden rounded-full border border-brass bg-moon">
         <Image
           src={ASSETS.face(face)}
           alt="월하"
-          width={152}
-          height={152}
-          className="size-[76px] object-cover"
-          style={{ objectPosition: '50% 12%' }}
+          width={320}
+          height={320}
+          className="size-[84px] object-cover"
+          // 얼굴이 잘 보이도록 얼굴을 중심으로 확대해서 원 안에 넣는다 (그림 자체는 바꾸지 않는다)
+          style={{ objectPosition: '50% 12%', transform: `scale(${FACE_ZOOM})`, transformOrigin: FACE_CENTER }}
         />
       </div>
       <div className="flex min-w-0 flex-col gap-1.5 pt-0.5">

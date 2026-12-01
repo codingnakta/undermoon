@@ -2,18 +2,21 @@
  * 정보 입력 폼의 검증. 화면에서 넘어온 값을 믿지 않고 서버에서 다시 확인한다.
  */
 import { NICKNAME_MAX_LENGTH, QUESTION_MAX_COUNT, QUESTION_MAX_LENGTH, QUESTION_MIN_COUNT } from '@/config/app';
+import type { PreferredGender } from '@/lib/portrait/spec';
 import { calculateSaju, SajuInputError, type BirthInput, type SajuChart } from '@/lib/saju';
 
 export interface StartForm {
   nickname: string;
   birth: BirthInput;
   questions: string[];
+  /** 끌리는 쪽. 연애 이야기와 초상에 쓴다 */
+  preferredGender: PreferredGender;
 }
 
-export type StartFormField = 'nickname' | 'birth' | 'questions' | 'form';
+export type StartFormField = 'nickname' | 'birth' | 'preferredGender' | 'questions' | 'form';
 
 export type ValidatedStartForm =
-  | { ok: true; nickname: string; questions: string[]; birth: BirthInput; chart: SajuChart }
+  | { ok: true; nickname: string; questions: string[]; preferredGender: PreferredGender; birth: BirthInput; chart: SajuChart }
   | { ok: false; field: StartFormField; message: string };
 
 const BIRTH_ERROR_MESSAGE: Record<string, string> = {
@@ -28,6 +31,11 @@ export function validateStartForm(form: StartForm, now: number = Date.now()): Va
   const nickname = String(form?.nickname ?? '').trim();
   if (nickname.length < 1 || nickname.length > NICKNAME_MAX_LENGTH) {
     return { ok: false, field: 'nickname', message: `별명은 1~${NICKNAME_MAX_LENGTH}자로 적어 줘.` };
+  }
+
+  const preferredGender = form?.preferredGender;
+  if (preferredGender !== 'male' && preferredGender !== 'female' && preferredGender !== 'any') {
+    return { ok: false, field: 'preferredGender', message: '마음이 가는 쪽을 골라 줘.' };
   }
 
   const questions = (Array.isArray(form?.questions) ? form.questions : [])
@@ -58,7 +66,7 @@ export function validateStartForm(form: StartForm, now: number = Date.now()): Va
     if (Date.parse(chart.time.utc) > now) {
       return { ok: false, field: 'birth', message: '아직 오지 않은 날짜야. 생년월일을 다시 봐 줘.' };
     }
-    return { ok: true, nickname, questions, birth, chart };
+    return { ok: true, nickname, questions, preferredGender, birth, chart };
   } catch (e) {
     if (e instanceof SajuInputError) {
       return { ok: false, field: 'birth', message: BIRTH_ERROR_MESSAGE[e.code] ?? '생년월일을 다시 봐 줘.' };

@@ -5,7 +5,7 @@ import { loadMyReport } from '@/lib/data/report';
 import { getCurrentUser } from '@/lib/supabase/server';
 import { ReportView } from './ReportView';
 
-export const metadata: Metadata = { title: `내 사주 리포트 · ${APP_NAME}` };
+export const metadata: Metadata = { title: `내 사주 풀이 · ${APP_NAME}` };
 
 export default async function ReportPage() {
   const { supabase, user } = await getCurrentUser();
