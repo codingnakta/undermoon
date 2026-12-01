@@ -5,7 +5,7 @@ import { useState, useTransition, type ReactNode } from 'react';
 import { submitStartForm, type StartResult } from '@/app/actions';
 import { PrimaryButton } from '@/components/ui';
 import { NICKNAME_MAX_LENGTH, QUESTION_EXAMPLES, QUESTION_MAX_COUNT, QUESTION_MAX_LENGTH } from '@/config/app';
-import { saveStartSession } from '@/lib/start-session';
+import { ensureSession } from '@/lib/supabase/browser';
 
 type ErrorState = Extract<StartResult, { ok: false }> | null;
 
@@ -103,12 +103,17 @@ export function StartForm() {
       questions,
     };
     startTransition(async () => {
+      // 가입 없이 시작한다: 로그인 상태가 없으면 익명 계정을 만든다
+      const session = await ensureSession();
+      if (!session.ok) {
+        setError({ ok: false, field: 'form', message: session.message });
+        return;
+      }
       const result = await submitStartForm(form);
       if (!result.ok) {
         setError(result);
         return;
       }
-      saveStartSession({ form, result });
       router.push('/report/preview');
     });
   }

@@ -1,19 +1,18 @@
 /**
- * 무료 맛보기(0~1장) 생성. 가입 없이 호출된다.
+ * 무료 맛보기(0~1장) 생성.
  *
- * 생년월일시를 다시 검증하고 서버에서 사주를 계산한 뒤, 그 결과로 챕터 한 장을 생성한다.
- * 화면이 챕터마다 따로 호출하므로 진행 상태를 챕터 단위로 보여 줄 수 있다.
- *
- * TODO(4단계): 익명 계정과 DB가 생기면 계정당 한 번만 생성하고 결과를 저장한다.
+ * 로그인한 사용자(익명 계정 포함)의 저장된 사주로 챕터 한 장을 생성해 DB에 저장한다.
+ * 화면에서 사주 데이터를 받지 않는다. 이미 저장된 챕터가 있으면 다시 생성하지 않고 그것을 돌려준다.
+ * 그래서 한 계정은 무료 챕터를 한 번씩만 생성한다.
  */
 import { NextResponse } from 'next/server';
-import { submitStartForm, type StartForm } from '@/app/actions';
+import { loadChapter, loadChartForGeneration, saveChapter } from '@/lib/data/report';
 import { getLlmProvider, LlmError } from '@/lib/llm';
 import { FREE_CHAPTER_NOS } from '@/lib/report/chapters';
 import { buildFacts } from '@/lib/report/facts';
 import { generateChapter } from '@/lib/report/generate';
 import type { ChapterContent } from '@/lib/report/schema';
-import { calculateSaju } from '@/lib/saju';
+import { AdminNotConfiguredError, getCurrentUser } from '@/lib/supabase/server';
 
 /** 모델이 글을 쓰는 데 수십 초가 걸릴 수 있다 */
 export const maxDuration = 120;
@@ -26,7 +25,7 @@ const fail = (message: string, status: number, retryable: boolean) =>
   NextResponse.json<PreviewChapterResponse>({ ok: false, message, retryable }, { status });
 
 export async function POST(request: Request) {
-  let body: { form?: StartForm; chapterNo?: number };
+  let body: { chapterNo?: number };
   try {
     body = await request.json();
   } catch {
@@ -37,24 +36,32 @@ export async function POST(request: Request) {
   if (!FREE_CHAPTER_NOS.includes(chapterNo)) {
     return fail('여기서는 프롤로그와 「나라는 사람」까지만 보여 줄 수 있어.', 403, false);
   }
-  if (!body.form) return fail('입력한 정보가 없어. 처음부터 다시 적어 줘.', 400, false);
 
-  // 화면에서 넘어온 값을 믿지 않고 다시 검증한다
-  const checked = await submitStartForm(body.form);
-  if (!checked.ok) return fail(checked.message, 400, false);
+  const { supabase, user } = await getCurrentUser();
+  if (!user) return fail('먼저 네 정보를 적어 줘.', 401, false);
 
-  const chart = calculateSaju(body.form.birth);
+  const source = await loadChartForGeneration(supabase, user.id);
+  if (!source) return fail('먼저 네 정보를 적어 줘.', 404, false);
+
+  const saved = await loadChapter(supabase, source.reportId, chapterNo);
+  if (saved) return NextResponse.json<PreviewChapterResponse>({ ok: true, chapterNo, content: saved });
+
   const now = new Date();
-  const facts = buildFacts(chart, {
-    nickname: checked.nickname,
-    questions: checked.questions,
+  const facts = buildFacts(source.chart, {
+    nickname: source.nickname,
+    questions: source.questions,
     today: { year: now.getFullYear(), month: now.getMonth() + 1 },
   });
 
   try {
     const generated = await generateChapter(getLlmProvider(), facts, chapterNo);
-    return NextResponse.json<PreviewChapterResponse>({ ok: true, chapterNo, content: generated.content });
+    const content = await saveChapter(source.reportId, chapterNo, generated.content, generated.model);
+    return NextResponse.json<PreviewChapterResponse>({ ok: true, chapterNo, content });
   } catch (error) {
+    if (error instanceof AdminNotConfiguredError) {
+      console.error('[preview] SUPABASE_SECRET_KEY가 없어 저장하지 못함');
+      return fail('지금은 글을 쓸 수 없어. 잠시 뒤에 다시 와 줘.', 503, false);
+    }
     if (error instanceof LlmError) {
       console.error(`[preview] ${chapterNo}장 생성 실패: ${error.code} ${error.message}`);
       if (error.code === 'not_configured' || error.code === 'auth') {

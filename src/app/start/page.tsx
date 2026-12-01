@@ -1,13 +1,22 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { APP_NAME, APP_NAME_HANJA } from '@/config/app';
 import { ASSETS } from '@/lib/assets';
+import { getCurrentUser } from '@/lib/supabase/server';
 import { StartForm } from './StartForm';
 
 export const metadata: Metadata = { title: `정보 입력 · ${APP_NAME}` };
 
-export default function StartPage() {
+export default async function StartPage() {
+  // 이미 사주를 만든 계정이면 바로 결과로 보낸다 (한 계정에 사주 하나)
+  const { supabase, user } = await getCurrentUser();
+  if (user) {
+    const { data } = await supabase.from('reports').select('id').eq('user_id', user.id).maybeSingle();
+    if (data) redirect('/report/preview');
+  }
+
   return (
     <main className="flex flex-col gap-8 px-6 pb-10 pt-6">
       <div className="flex items-center justify-between text-[13px] text-mist">

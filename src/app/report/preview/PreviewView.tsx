@@ -1,16 +1,16 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PreviewChapterResponse } from '@/app/api/preview/chapter/route';
 import { PillarScrolls } from '@/components/PillarScrolls';
 import { ChapterHeading, PrimaryButton, WolhaLine } from '@/components/ui';
 import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
+import type { MyReport } from '@/lib/data/report';
 import { CHAPTERS, FREE_CHAPTER_NOS } from '@/lib/report/chapters';
 import type { ChapterContent } from '@/lib/report/schema';
-import { loadStartSession, saveStartSession, type StartSession } from '@/lib/start-session';
+import { getBrowserSupabase } from '@/lib/supabase/browser';
 
 const ELEMENT_HANJA = { wood: '木', fire: '火', earth: '土', metal: '金', water: '水' } as const;
 
@@ -42,15 +42,18 @@ function Paragraphs({ items }: { items: string[] }) {
   );
 }
 
-export function PreviewView() {
+const linkClass =
+  'cursor-pointer border-0 bg-transparent p-0 text-center font-[inherit] text-[15px] text-brass underline underline-offset-4';
+
+export function PreviewView({ report, loginResult }: { report: MyReport; loginResult: 'exists' | 'failed' | null }) {
   const router = useRouter();
-  const [session, setSession] = useState<StartSession | null>(null);
-  const [chapters, setChapters] = useState<Chapters>({});
+  const [chapters, setChapters] = useState<Chapters>(report.chapters);
   const [writing, setWriting] = useState<number | null>(null);
   const [error, setError] = useState<{ message: string; retryable: boolean } | null>(null);
+  const [loginBusy, setLoginBusy] = useState(false);
   const started = useRef(false);
 
-  const write = useCallback(async (current: StartSession, done: Chapters) => {
+  const write = useCallback(async (done: Chapters) => {
     setError(null);
     let acc = done;
     for (const chapterNo of FREE_CHAPTER_NOS) {
@@ -61,7 +64,7 @@ export function PreviewView() {
         const response = await fetch('/api/preview/chapter', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ form: current.form, chapterNo }),
+          body: JSON.stringify({ chapterNo }),
         });
         result = (await response.json()) as PreviewChapterResponse;
       } catch {
@@ -74,8 +77,6 @@ export function PreviewView() {
       }
       acc = { ...acc, [chapterNo]: result.content };
       setChapters(acc);
-      // 다시 열어도 새로 쓰지 않도록 탭에 남겨 둔다
-      saveStartSession({ ...current, chapters: acc });
     }
     setWriting(null);
   }, []);
@@ -83,19 +84,45 @@ export function PreviewView() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const loaded = loadStartSession();
-    if (!loaded) {
-      router.replace('/start');
-      return;
+    void write(report.chapters);
+  }, [report.chapters, write]);
+
+  const callbackUrl = () => `${window.location.origin}/auth/callback?next=/report/preview`;
+
+  /** 익명 계정에 구글 계정을 이어 붙인다. 지금까지의 사주와 글이 그대로 남는다 */
+  async function linkGoogle() {
+    setLoginBusy(true);
+    const { error: linkError } = await getBrowserSupabase().auth.linkIdentity({
+      provider: 'google',
+      options: { redirectTo: callbackUrl() },
+    });
+    if (linkError) {
+      setLoginBusy(false);
+      setError({ message: '구글 로그인을 열지 못했어. 잠시 뒤에 다시 해 줘.', retryable: false });
     }
-    setSession(loaded);
-    setChapters(loaded.chapters ?? {});
-    void write(loaded, loaded.chapters ?? {});
-  }, [router, write]);
+  }
 
-  if (!session) return <main className="min-h-dvh" aria-busy="true" />;
+  /** 이미 가입한 구글 계정으로 들어간다 */
+  async function signInGoogle() {
+    setLoginBusy(true);
+    const { error: signInError } = await getBrowserSupabase().auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: callbackUrl() },
+    });
+    if (signInError) {
+      setLoginBusy(false);
+      setError({ message: '구글 로그인을 열지 못했어. 잠시 뒤에 다시 해 줘.', retryable: false });
+    }
+  }
 
-  const { nickname, chart } = session.result;
+  /** 지금 계정에서 나간다. 익명 계정이면 새 사주를 볼 수 있게 된다 */
+  async function leave() {
+    await getBrowserSupabase().auth.signOut();
+    router.push('/start');
+    router.refresh();
+  }
+
+  const { nickname, chart } = report;
   const dm = chart.dayMaster;
   const prologue = chapters[0];
   const self = chapters[1];
@@ -184,7 +211,7 @@ export function PreviewView() {
         <div className="flex flex-col gap-3" role="alert">
           <p className="m-0 text-center text-[15px] text-thread-soft">{error.message}</p>
           {error.retryable && (
-            <PrimaryButton type="button" onClick={() => void write(session, chapters)}>
+            <PrimaryButton type="button" onClick={() => void write(chapters)}>
               다시 쓰기
             </PrimaryButton>
           )}
@@ -213,17 +240,46 @@ export function PreviewView() {
       )}
 
       <div className="flex flex-col gap-3 pt-2">
-        {allDone && (
+        {allDone && report.isAnonymous && loginResult !== 'exists' && (
+          <>
+            <PrimaryButton type="button" onClick={() => void linkGoogle()} disabled={loginBusy}>
+              구글로 이어서 보기
+            </PrimaryButton>
+            <p className="m-0 text-center text-[13px] text-mist">
+              로그인해 두면 이 사주가 네 계정에 남아. 남은 여덟 장은 곧 열려.
+            </p>
+          </>
+        )}
+
+        {report.isAnonymous && loginResult === 'exists' && (
+          <div className="flex flex-col gap-3" role="alert">
+            <p className="m-0 text-center text-[15px] text-thread-soft">
+              그 구글 계정에는 이미 다른 사주가 있어. 그 계정으로 들어가면 지금 보는 사주 대신 예전 사주가 열려.
+            </p>
+            <PrimaryButton type="button" onClick={() => void signInGoogle()} disabled={loginBusy}>
+              그 계정으로 들어가기
+            </PrimaryButton>
+          </div>
+        )}
+
+        {loginResult === 'failed' && (
+          <p role="alert" className="m-0 text-center text-[15px] text-thread-soft">
+            로그인을 마치지 못했어. 한 번 더 해 줘.
+          </p>
+        )}
+
+        {allDone && !report.isAnonymous && (
           <>
             <PrimaryButton type="button" disabled>
               남은 여덟 장 펼치기
             </PrimaryButton>
-            <p className="m-0 text-center text-[13px] text-mist">나머지 이야기는 곧 열려</p>
+            <p className="m-0 text-center text-[13px] text-mist">로그인됐어. 남은 이야기는 곧 열려.</p>
           </>
         )}
-        <Link href="/start" className="text-center text-[15px] text-brass underline underline-offset-4">
-          다시 입력하기
-        </Link>
+
+        <button type="button" onClick={() => void leave()} className={linkClass}>
+          {report.isAnonymous ? '다른 생년월일로 다시 보기' : '로그아웃'}
+        </button>
         <p className="m-0 text-center text-xs text-mist">재미와 참고를 위한 콘텐츠입니다</p>
       </div>
     </main>

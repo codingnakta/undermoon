@@ -1,65 +1,36 @@
 'use server';
 
-import { NICKNAME_MAX_LENGTH, QUESTION_MAX_COUNT, QUESTION_MAX_LENGTH, QUESTION_MIN_COUNT } from '@/config/app';
-import { toChartView, type ChartView } from '@/lib/chart-view';
-import { calculateSaju, SajuInputError, type BirthInput } from '@/lib/saju';
-
-export interface StartForm {
-  nickname: string;
-  birth: BirthInput;
-  questions: string[];
-}
+import { createReport } from '@/lib/data/report';
+import { validateStartForm, type StartForm, type StartFormField } from '@/lib/start-form';
+import { AdminNotConfiguredError, getCurrentUser } from '@/lib/supabase/server';
 
 export type StartResult =
-  | { ok: true; nickname: string; questions: string[]; chart: ChartView }
-  | { ok: false; field: 'nickname' | 'birth' | 'questions'; message: string };
+  | { ok: true }
+  | { ok: false; field: StartFormField; message: string };
 
-/** 정보 입력 화면의 제출. 입력을 검증하고 사주를 계산해 화면용 요약을 돌려준다 */
+/**
+ * 정보 입력 화면의 제출. 입력을 검증하고 사주를 계산해 계정에 저장한다.
+ * 화면은 이 호출 전에 로그인 상태(익명 계정 포함)를 만들어 둔다.
+ */
 export async function submitStartForm(form: StartForm): Promise<StartResult> {
-  const nickname = String(form.nickname ?? '').trim();
-  if (nickname.length < 1 || nickname.length > NICKNAME_MAX_LENGTH) {
-    return { ok: false, field: 'nickname', message: `별명은 1~${NICKNAME_MAX_LENGTH}자로 적어 줘.` };
+  const { supabase, user } = await getCurrentUser();
+  if (!user) {
+    return { ok: false, field: 'form', message: '잠깐 연결이 끊겼어. 한 번 더 눌러 줘.' };
   }
 
-  const questions = (Array.isArray(form.questions) ? form.questions : [])
-    .map((q) => String(q ?? '').trim())
-    .filter(Boolean)
-    .slice(0, QUESTION_MAX_COUNT);
-  if (questions.length < QUESTION_MIN_COUNT) {
-    return { ok: false, field: 'questions', message: '궁금한 걸 하나는 적어 줘.' };
-  }
-  if (questions.some((q) => q.length > QUESTION_MAX_LENGTH)) {
-    return { ok: false, field: 'questions', message: `질문은 ${QUESTION_MAX_LENGTH}자 안으로 적어 줘.` };
-  }
-
-  const b = form.birth;
-  const birth: BirthInput = {
-    year: Number(b?.year), month: Number(b?.month), day: Number(b?.day),
-    hour: b?.hour === null || b?.hour === undefined ? null : Number(b.hour),
-    minute: b?.hour === null || b?.hour === undefined ? null : Number(b?.minute ?? 0),
-    calendar: b?.calendar === 'lunar' ? 'lunar' : 'solar',
-    isLeapMonth: b?.calendar === 'lunar' && Boolean(b?.isLeapMonth),
-    gender: b?.gender === 'male' ? 'male' : 'female',
-  };
+  const checked = validateStartForm(form);
+  if (!checked.ok) return checked;
 
   try {
-    const chart = calculateSaju(birth);
-    // 아직 오지 않은 날짜는 받지 않는다
-    if (Date.parse(chart.time.utc) > Date.now()) {
-      return { ok: false, field: 'birth', message: '아직 오지 않은 날짜야. 생년월일을 다시 봐 줘.' };
+    const created = await createReport(supabase, user.id, checked);
+    // 이미 사주가 있는 계정이면 새로 만들지 않고 있는 것을 보여 준다
+    if (created.ok || created.reason === 'exists') return { ok: true };
+    return { ok: false, field: 'form', message: '저장하다가 막혔어. 잠시 뒤에 다시 해 줘.' };
+  } catch (error) {
+    if (error instanceof AdminNotConfiguredError) {
+      console.error('[start] SUPABASE_SECRET_KEY가 없어 저장하지 못함');
+      return { ok: false, field: 'form', message: '지금은 저장할 수 없어. 잠시 뒤에 다시 와 줘.' };
     }
-    return { ok: true, nickname, questions, chart: toChartView(chart) };
-  } catch (e) {
-    if (e instanceof SajuInputError) {
-      const message: Record<string, string> = {
-        INVALID_YEAR: '태어난 해를 다시 봐 줘. 1900년부터 받을 수 있어.',
-        INVALID_LUNAR_DATE: '음력에 없는 날짜야. 날짜와 윤달 여부를 다시 봐 줘.',
-        INVALID_DATE: '달력에 없는 날짜야. 생년월일을 다시 봐 줘.',
-        INVALID_HOUR: '태어난 시간은 0시부터 23시 사이로 적어 줘.',
-        INVALID_MINUTE: '분은 0부터 59 사이로 적어 줘.',
-      };
-      return { ok: false, field: 'birth', message: message[e.code] ?? '생년월일을 다시 봐 줘.' };
-    }
-    throw e;
+    throw error;
   }
 }
