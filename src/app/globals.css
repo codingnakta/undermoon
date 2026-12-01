@@ -92,3 +92,16 @@ body {
     to { opacity: 1; transform: translateY(0); }
   }
 }
+
+/* 글을 쓰는 동안 깜빡이는 자리 표시 줄 */
+@media (prefers-reduced-motion: no-preference) {
+  .writing-line {
+    animation: writing 1.6s ease-in-out infinite;
+  }
+  .writing-line:nth-child(2) { animation-delay: 0.2s; }
+  .writing-line:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes writing {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+  }
+}

@@ -14,11 +14,13 @@
     "playground:build": "node scripts/build-playground.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
     "astronomy-engine": "^2.1.19",
     "korean-lunar-calendar": "^0.4.0",
     "next": "^16.4.6",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

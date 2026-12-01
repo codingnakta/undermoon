@@ -7,6 +7,7 @@
 - `docs/decisions.md` — 미정 항목에 대해 사용자가 내린 결정. 기획서와 다르면 이쪽이 우선한다.
 - `docs/saju-engine.md` — 사주 계산 모듈의 기준과 산식.
 - `docs/design.md` — 디자인 기준(달밤과 백자). 색, 글꼴, 반복 요소.
+- `docs/report-generation.md` — 풀이문 생성 구조, 표현 규칙 검사, 모델별 실측 비용.
 
 ## 지켜야 할 것
 - 사주 계산은 전부 `src/lib/saju/`의 코드로 한다. LLM에게 계산을 시키지 않는다.
@@ -22,16 +23,20 @@
 - `npm test` — 테스트
 - `npm run typecheck` — 타입 검사
 - `npm run rarity:build` — 희귀도 빈도표 다시 만들기
+- `npx tsx scripts/compare-models.ts` — 모델별 풀이 결과와 비용 비교 (`ANTHROPIC_API_KEY` 필요, 실제 비용 발생)
 - `npm run playground:build` — 계산 확인 페이지(`playground/dist/saju-check.html`) 만들기
 
 ## 진행 상황
 - 1단계 사주 계산 모듈: 완료
 - 2단계 프로젝트 뼈대, 디자인 기준, 에셋 연결: 완료 (랜딩 `/`, 정보 입력 `/start`, 여덟 글자 `/report/preview`)
-- 3단계 무료 맛보기(0~1챕터 생성): 시작 전. `/report/preview`에 풀이 글을 붙일 차례
+- 3단계 무료 맛보기(0~1챕터 생성): 완료. `POST /api/preview/chapter`
+- 4단계 가입, DB, 접근 통제: 시작 전. 익명 계정당 무료 맛보기 한 번 제한도 여기서 한다
 
 ## 구조
 - `src/config/app.ts` — 서비스 설정값(이름, 가격, 기간)
 - `src/lib/saju/` — 사주 계산 모듈
+- `src/lib/llm/` — 모델 호출부 (교체 가능)
+- `src/lib/report/` — 챕터 정의, 프롬프트, 모델에 넘길 자료, 표현 규칙 검사
 - `src/lib/assets.ts` — 그림 경로
 - `src/app/` — 화면. `actions.ts`는 서버에서 입력을 검증하고 사주를 계산한다
 - `src/components/` — 반복해서 쓰는 화면 요소

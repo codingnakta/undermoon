@@ -16,7 +16,18 @@ export interface ChartView {
   birthSummary: string;
   hourKnown: boolean;
   notes: string[];
+  /** 오행 구성의 희귀도. label은 화면에 쓰는 짧은 말 */
+  rarity: { grade: SajuChart['rarity']['grade']; label: string };
 }
+
+/** 희귀도 등급을 화면에 쓰는 짧은 말로. 등급 구간은 docs/saju-engine.md 4.4 */
+export const RARITY_LABEL: Record<SajuChart['rarity']['grade'], string> = {
+  1: '백에 하나도 드문 구성',
+  2: '스물에 하나꼴인 구성',
+  3: '열에 한둘꼴인 구성',
+  4: '흔하지 않은 구성',
+  5: '다섯 기운을 고루 갖춘 구성',
+};
 
 const toView = (label: PillarView['label'], p: Pillar, isDay = false): PillarView => ({
   label,
@@ -50,5 +61,6 @@ export function toChartView(chart: SajuChart): ChartView {
     birthSummary: birthSummary(chart.input),
     hourKnown: chart.time.hourKnown,
     notes: chart.time.notes.filter((n) => !n.includes('여섯 글자')),
+    rarity: { grade: chart.rarity.grade, label: RARITY_LABEL[chart.rarity.grade] },
   };
 }
