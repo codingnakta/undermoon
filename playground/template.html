@@ -1,0 +1,206 @@
+<title>월하사주 계산 확인</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap">
+<style>
+/* 배치: 모바일 한 줄 흐름. 입력 → 여덟 글자 → 파생 값 → 궁합 순으로 위에서 아래로 읽는다. */
+:root {
+  color-scheme: dark;
+  --bg: #101635;
+  --surface: #182049;
+  --surface-2: #1f2a5c;
+  --line: #34407a;
+  --paper: #F5E9D8;
+  --ink: #EFE6D6;
+  --muted: #A9B0CF;
+  --gold: #C9A45C;
+  --red: #E0484C;
+  --wood: #5FB37A;
+  --fire: #F2714F;
+  --earth: #D2A04A;
+  --metal: #C3C7D1;
+  --water: #6FA3E8;
+  --font-display: "Gowun Batang", "Noto Serif KR", "Apple SD Gothic Neo", serif;
+  --font-hanja: "Noto Serif KR", "Gowun Batang", "Songti SC", serif;
+  --font-body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+}
+.wrap {
+  max-width: 560px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+h1 { font-family: var(--font-display); font-size: 26px; font-weight: 700; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin: 0; color: var(--gold); }
+h3 { font-size: 13px; font-weight: 500; margin: 0; color: var(--muted); letter-spacing: 0.02em; }
+p { margin: 0; }
+.lede { color: var(--muted); margin-top: 6px; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > span { font-size: 12px; color: var(--muted); }
+input[type="number"], select {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 4px; padding: 8px 10px; width: 100%; min-width: 0;
+}
+input[type="number"]:disabled { opacity: 0.4; }
+.w-year { width: 80px; } .w-2 { width: 58px; } .w-sel { width: 84px; }
+label.check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; padding: 8px 0; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.example { font-size: 12px; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 1px 10px; align-self: flex-start; }
+.error { color: var(--red); font-weight: 500; }
+
+.pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pillar { background: var(--paper); color: #1b2148; border-radius: 4px; padding: 10px 4px 12px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.pillar.empty { background: transparent; border: 1px dashed var(--line); color: var(--muted); justify-content: center; }
+.pillar .pos { font-size: 12px; color: #6b6f8e; }
+.pillar .god { font-size: 12px; color: #4a4f78; min-height: 19px; }
+.pillar .han { font-family: var(--font-hanja); font-size: 34px; font-weight: 700; line-height: 1.15; }
+.pillar .ko { font-size: 12px; color: #4a4f78; }
+.el-wood { color: #1f7a43; } .el-fire { color: #cf3b1c; } .el-earth { color: #99660a; } .el-metal { color: #6d7280; } .el-water { color: #1f4fa0; }
+.pillar.day { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+dl.kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+dl.kv dt { color: var(--muted); font-size: 13px; white-space: nowrap; }
+dl.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+ul.notes { margin: 0; padding-left: 18px; color: var(--gold); font-size: 13px; }
+
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bar { display: grid; grid-template-columns: 28px minmax(0, 1fr) 76px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
+.bar .track { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 5px; }
+.bar .num { text-align: right; font-size: 13px; color: var(--muted); }
+.bg-wood { background: var(--wood); } .bg-fire { background: var(--fire); } .bg-earth { background: var(--earth); } .bg-metal { background: var(--metal); } .bg-water { background: var(--water); }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 500; color: var(--muted); font-size: 12px; }
+tr.now td { background: var(--surface-2); }
+td.han { font-family: var(--font-hanja); font-size: 16px; }
+.tag { font-size: 12px; border-radius: 999px; padding: 1px 9px; border: 1px solid var(--line); color: var(--muted); }
+.tag.push { border-color: var(--gold); color: var(--gold); }
+.tag.rest { border-color: var(--water); color: var(--water); }
+.flow { display: inline-block; width: 64px; height: 8px; background: var(--bg); border-radius: 4px; position: relative; vertical-align: middle; }
+.flow i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.flow i.pos { left: 50%; background: var(--gold); } .flow i.neg { right: 50%; background: var(--water); }
+
+.score { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.score b { font-family: var(--font-display); font-size: 56px; line-height: 1; color: var(--paper); font-variant-numeric: tabular-nums; }
+.threads { display: flex; gap: 5px; align-items: center; }
+.threads i { width: 26px; height: 3px; border-radius: 2px; background: var(--line); }
+.threads i.on { background: var(--red); }
+.plus { color: var(--gold); } .minus { color: var(--water); }
+small.hint { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>월하사주 계산 확인</h1>
+    <p class="lede">사주 계산 모듈을 그대로 실은 확인용 페이지입니다. 생년월일시를 넣으면 여덟 글자와 대운, 2027년 흐름, 궁합 점수를 바로 볼 수 있습니다. 입력한 값은 이 브라우저 밖으로 나가지 않습니다.</p>
+  </header>
+
+  <section aria-labelledby="h-me">
+    <h2 id="h-me">생년월일시</h2>
+    <div class="panel">
+      <span class="example" id="example-badge">예시 값이 들어 있습니다</span>
+      <div class="row">
+        <label class="field w-sel"><span>달력</span>
+          <select id="a-calendar"><option value="solar">양력</option><option value="lunar">음력</option></select></label>
+        <label class="field w-year"><span>연</span><input id="a-year" type="number" inputmode="numeric" min="1900" max="2050" value="2000"></label>
+        <label class="field w-2"><span>월</span><input id="a-month" type="number" inputmode="numeric" min="1" max="12" value="1"></label>
+        <label class="field w-2"><span>일</span><input id="a-day" type="number" inputmode="numeric" min="1" max="31" value="1"></label>
+        <label class="check"><input id="a-leap" type="checkbox" disabled> 윤달</label>
+      </div>
+      <div class="row">
+        <label class="field w-2"><span>시 (0~23)</span><input id="a-hour" type="number" inputmode="numeric" min="0" max="23" value="12"></label>
+        <label class="field w-2"><span>분</span><input id="a-minute" type="number" inputmode="numeric" min="0" max="59" value="0"></label>
+        <label class="check"><input id="a-unknown" type="checkbox"> 시간 모름</label>
+        <label class="field w-sel"><span>성별</span>
+          <select id="a-gender"><option value="male">남</option><option value="female">여</option></select></label>
+      </div>
+      <p class="error" id="a-error" hidden></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-eight">
+    <h2 id="h-eight">여덟 글자</h2>
+    <div class="pillars" id="pillars"></div>
+    <div class="panel">
+      <dl class="kv" id="time-info"></dl>
+      <ul class="notes" id="notes" hidden></ul>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-basis">
+    <h2 id="h-basis">계산 기준</h2>
+    <div class="panel">
+      <div class="row">
+        <label class="field" style="flex:1 1 200px"><span>날이 바뀌는 시점</span>
+          <select id="cfg-boundary"><option value="ziStart">23시 (자시 시작, 기본)</option><option value="midnight">자정 (야자시 적용)</option></select></label>
+        <label class="field" style="flex:1 1 200px"><span>경도 보정</span>
+          <select id="cfg-longitude"><option value="127.5">적용: 30분 늦춤 (기본)</option><option value="135">적용 안 함: 시계 시각 그대로</option></select></label>
+      </div>
+      <small class="hint">다른 만세력 앱과 일주나 시주가 다르게 나오면 이 두 설정을 바꿔 보세요. 앱마다 기준이 달라서, 23시대와 시진이 바뀌는 30분 구간에 태어난 경우에 차이가 납니다. 연주·월주는 이 설정과 무관합니다.</small>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-elements">
+    <h2 id="h-elements">오행과 신강·신약</h2>
+    <div class="panel">
+      <div class="bars" id="elements"></div>
+      <dl class="kv" id="strength"></dl>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-daeun">
+    <h2 id="h-daeun">대운</h2>
+    <div class="panel">
+      <dl class="kv" id="daeun-info"></dl>
+      <div class="scroll"><table id="daeun"></table></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-year">
+    <h2 id="h-year">2027년 흐름</h2>
+    <div class="panel">
+      <dl class="kv" id="year-info"></dl>
+      <div class="scroll"><table id="months"></table></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-compat">
+    <h2 id="h-compat">궁합</h2>
+    <div class="panel">
+      <h3>상대의 생년월일시</h3>
+      <span class="example">예시 값이 들어 있습니다</span>
+      <div class="row">
+        <label class="field w-sel"><span>달력</span>
+          <select id="b-calendar"><option value="solar">양력</option><option value="lunar">음력</option></select></label>
+        <label class="field w-year"><span>연</span><input id="b-year" type="number" inputmode="numeric" min="1900" max="2050" value="1998"></label>
+        <label class="field w-2"><span>월</span><input id="b-month" type="number" inputmode="numeric" min="1" max="12" value="7"></label>
+        <label class="field w-2"><span>일</span><input id="b-day" type="number" inputmode="numeric" min="1" max="31" value="21"></label>
+        <label class="check"><input id="b-leap" type="checkbox" disabled> 윤달</label>
+      </div>
+      <div class="row">
+        <label class="field w-2"><span>시 (0~23)</span><input id="b-hour" type="number" inputmode="numeric" min="0" max="23" value="9"></label>
+        <label class="field w-2"><span>분</span><input id="b-minute" type="number" inputmode="numeric" min="0" max="59" value="30"></label>
+        <label class="check"><input id="b-unknown" type="checkbox"> 시간 모름</label>
+        <label class="field w-sel"><span>성별</span>
+          <select id="b-gender"><option value="female">여</option><option value="male">남</option></select></label>
+      </div>
+      <p class="error" id="b-error" hidden></p>
+    </div>
+    <div class="panel" id="compat-panel">
+      <div class="score"><b id="compat-score">–</b><span>점</span><span class="threads" id="compat-threads" aria-hidden="true"></span><span id="compat-strands"></span></div>
+      <dl class="kv" id="compat-info"></dl>
+      <div class="scroll"><table id="compat-table"></table></div>
+      <small class="hint">점수 = 66 + 요소별 점수의 합 × 0.9 (50~99로 자름). 같은 두 사람은 언제나 같은 점수가 나오고, 두 사람의 순서를 바꿔도 같습니다.</small>
+    </div>
+  </section>
+</div>
+<script>/*__BUNDLE__*/</script>

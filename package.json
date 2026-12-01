@@ -1,0 +1,25 @@
+{
+  "name": "undermoon",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "rarity:build": "tsx scripts/build-rarity-table.ts",
+    "playground:build": "node scripts/build-playground.mjs"
+  },
+  "dependencies": {
+    "astronomy-engine": "^2.1.19",
+    "korean-lunar-calendar": "^0.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "lunar-javascript": "^1.7.8",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
