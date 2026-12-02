@@ -97,6 +97,32 @@ export async function loadCompatPage(
   };
 }
 
+/** 궁합 공유 카드에 올릴 것: 두 사람의 별명과 일간, 점수, 가닥 수, 한 줄 평 */
+export interface PairCardSource {
+  first: PersonCard;
+  second: PersonCard;
+  score: number;
+  strands: 1 | 2 | 3 | 4 | 5;
+  oneLiner: string;
+}
+
+/** 친구 관계는 본인 권한으로 읽으므로 당사자가 아니면 null이다 */
+export async function loadPairCard(supabase: SupabaseClient, friendshipId: string): Promise<PairCardSource | null> {
+  if (!UUID.test(friendshipId)) return null;
+  const { data } = await supabase.from('friendships').select(FRIENDSHIP_COLUMNS).eq('id', friendshipId).maybeSingle();
+  const row = data as FriendshipRow | null;
+  if (!row || row.status !== 'accepted') return null;
+  const [first, second] = await Promise.all([
+    personCard(row.requester_id),
+    personCard(row.addressee_id, row.addressee_day_master),
+  ]);
+  if (!first || !second) return null;
+  return {
+    first, second, score: row.score, strands: row.strands,
+    oneLiner: compatOneLiner({ strands: row.strands, highlights: row.result.highlights }, row.relation),
+  };
+}
+
 export type CompatReportOutcome =
   | { ok: true; content: CompatReportContent }
   | { ok: false; reason: 'not-found' | 'locked' | 'in-progress' | 'failed' };

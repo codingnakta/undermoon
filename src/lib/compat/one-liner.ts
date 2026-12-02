@@ -6,12 +6,13 @@
  */
 import type { CompatResult } from '@/lib/saju';
 
-export type Relation = 'lover' | 'friend' | 'family';
+export type Relation = 'lover' | 'friend' | 'family' | 'coworker';
 
 export const RELATIONS: Array<{ key: Relation; label: string }> = [
   { key: 'lover', label: '연인 · 썸' },
   { key: 'friend', label: '친구' },
-  { key: 'family', label: '가족 · 동료' },
+  { key: 'family', label: '가족' },
+  { key: 'coworker', label: '동료' },
 ];
 
 export const relationLabel = (key: Relation): string => RELATIONS.find((r) => r.key === key)?.label ?? '친구';
@@ -34,10 +35,17 @@ const BY_STRANDS: Record<Relation, Record<CompatResult['strands'], string>> = {
   },
   family: {
     5: '곁에 두면 든든한 사이야. 서로 기댈 줄 알아.',
-    4: '맡은 자리가 잘 나뉘는 조합이야. 같이 일하기 좋아.',
+    4: '말을 길게 안 해도 마음이 닿는 사이야. 자주 얼굴을 봐.',
     3: '잘 맞는 날과 안 맞는 날이 번갈아 와. 기대를 조금만 낮추면 편해져.',
-    2: '방식이 달라서 답답할 때가 있어. 역할을 나누면 수월해.',
+    2: '아끼는 방식이 서로 달라. 그 다름을 알아 두면 서운할 일이 줄어.',
     1: '가까울수록 부딪히는 실이야. 한 발 떨어져서 봐 주는 게 약이야.',
+  },
+  coworker: {
+    5: '손발이 척척 맞는 사이야. 같이 맡으면 일이 빨리 끝나.',
+    4: '맡은 자리가 잘 나뉘는 조합이야. 같이 일하기 좋아.',
+    3: '일은 무난하게 굴러가는 사이야. 중요한 건 말로 한 번 더 맞춰 둬.',
+    2: '일하는 방식이 달라서 답답할 때가 있어. 역할을 나누면 수월해.',
+    1: '방식이 자주 엇갈리는 실이야. 기준을 글로 적어 두면 덜 부딪혀.',
   },
 };
 

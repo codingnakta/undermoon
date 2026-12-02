@@ -120,7 +120,7 @@ export function InviteForm({ token, needsBirth, needsNickname, initialNickname =
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
         <legend className="mb-3 p-0 font-display text-lg tracking-[1px] text-brass">{josa(senderName, '와/과')}는 어떤 사이야</legend>
-        <div className="flex gap-2" role="radiogroup" aria-label="관계">
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="관계">
           {RELATIONS.map((r) => (
             <label key={r.key} className={choiceClass}>
               <input type="radio" name="relation" className="sr-only" checked={relation === r.key} onChange={() => setRelation(r.key)} />

@@ -7,6 +7,7 @@ import type { ChapterResponse } from '@/app/api/report/chapter/route';
 import type { PortraitResponse } from '@/app/api/report/portrait/route';
 import { DaeunTimeline, ElementDonut, LuckyBlock, MonthFlow } from '@/components/charts';
 import { PillarScrolls } from '@/components/PillarScrolls';
+import { ShareCard } from '@/components/ShareCard';
 import { Headline, LetterPaper, Paragraphs, PortraitFrame, WritingLines } from '@/components/report-parts';
 import { ChapterHeading, PrimaryButton, SecondaryLink, WolhaLine } from '@/components/ui';
 import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
@@ -84,7 +85,12 @@ function Keywords({ items, lastIsWeak }: { items: string[]; lastIsWeak?: boolean
   );
 }
 
-export function ReportView({ report, generate = true }: { report: MyReport; generate?: boolean }) {
+export function ReportView({ report, generate = true, shareSrc = '/api/share/solo' }: {
+  report: MyReport;
+  generate?: boolean;
+  /** 공유 카드를 만들어 주는 주소 (견본 화면은 견본 카드 주소를 넘긴다) */
+  shareSrc?: string;
+}) {
   const router = useRouter();
   const [chapters, setChapters] = useState<Chapters>(report.chapters);
   const [leaving, setLeaving] = useState(false);
@@ -388,6 +394,16 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
                 </p>
               ))}
             </LetterPaper>
+            {shareSrc && (
+              <div className="mt-7 flex flex-col gap-2">
+                <ShareCard
+                  src={shareSrc}
+                  filename="wolha-saju.png"
+                  alt={`${report.nickname}의 공유 카드. 나는 ${dm.label}. ${self?.headline ?? ''}`}
+                />
+                <p className="m-0 text-center text-[13px] text-mist">별명과 일간, 한 줄 평만 담겨. 생년월일은 들어가지 않아.</p>
+              </div>
+            )}
           </div>
         ) : (
           pending(CHAPTERS[9]!)

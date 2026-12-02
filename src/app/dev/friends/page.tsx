@@ -6,7 +6,7 @@
  *   /dev/friends?view=invite             초대 링크 (&known=1 이면 사주가 이미 있는 사람, &status=expired|missing|self)
  *   /dev/friends?view=result&state=...   궁합 맛보기 (needs-login | can-connect | connected, &strands=1..5, &report=1 이면 사주가 있는 사람)
  *   /dev/friends?view=start              초대에서 적은 값이 채워진 정보 입력 폼
- *   /dev/friends?view=compat&access=...  궁합 풀이 (open | needs-me | needs-other | needs-both, &writing=1 이면 쓰는 중, &rel=friend|family)
+ *   /dev/friends?view=compat&access=...  궁합 풀이 (open | needs-me | needs-other | needs-both, &writing=1 이면 쓰는 중, &rel=friend|family|coworker)
  *   /dev/friends?view=loading            화면이 넘어가는 동안의 대기 화면
  */
 import { notFound } from 'next/navigation';
@@ -37,7 +37,7 @@ const PEOPLE: Array<{ nickname: string; relation: Relation; chart: ReturnType<ty
   { nickname: '서하', relation: 'lover', chart: birth(1996, 3, 14) },
   { nickname: '도윤', relation: 'friend', chart: birth(1998, 11, 2) },
   { nickname: '엄마', relation: 'family', chart: birth(1969, 6, 27) },
-  { nickname: '별명이열글자인사람이야', relation: 'friend', chart: birth(1995, 1, 8) },
+  { nickname: '별명이열글자인사람이야', relation: 'coworker', chart: birth(1995, 1, 8) },
 ];
 
 /** 궁합 풀이의 견본 글 (배치 확인용) */
@@ -94,7 +94,7 @@ export default async function DevFriendsPage({ searchParams }: {
   if (view === 'loading') return <Loading />;
 
   if (view === 'compat') {
-    const relation: Relation = rel === 'friend' || rel === 'family' ? rel : 'lover';
+    const relation: Relation = rel === 'friend' || rel === 'family' || rel === 'coworker' ? rel : 'lover';
     // 견본 글과 맞도록, 서로 주고받는 기운이 있는 경금 일간의 날짜를 쓴다
     const other = { nickname: '서하', chart: birth(1994, 1, 14) };
     // 점수와 "서로 채워 주는 기운"은 실제 계산식으로 낸다. 글만 견본이다
@@ -107,6 +107,7 @@ export default async function DevFriendsPage({ searchParams }: {
     return (
       <CompatView
         generate={false}
+        shareSrc="/dev/share?kind=pair"
         data={{
           friendshipId: 'sample', relation, score: result.score, strands: result.strands,
           oneLiner: compatOneLiner(result, relation),

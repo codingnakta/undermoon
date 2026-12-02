@@ -43,5 +43,5 @@ export default async function DevReportPage({ searchParams }: { searchParams: Pr
       friend: { kind: 'friend', title: PORTRAIT_TITLE.friend, nature: describePortrait(specs.friend).nature, url: standIn },
     },
   };
-  return <ReportView report={report} generate={false} />;
+  return <ReportView report={report} generate={false} shareSrc="/dev/share?kind=solo" />;
 }

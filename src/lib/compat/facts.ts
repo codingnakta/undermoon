@@ -20,11 +20,23 @@ const NATURE: Record<Element, string> = { wood: '나무', fire: '불', earth: '�
 const el = (e: Element) => `${ELEMENT_KO[e]}(${NATURE[e]})`;
 const els = (list: Element[]) => (list.length ? list.map(el) : ['없음']);
 
-/** 관계 유형별로 3번 섹션이 다룰 것 (기획서 4번) */
+/**
+ * 관계 유형별로 3번 섹션이 다룰 것. 기획서 4번의 표에서 가족과 동료는 한 줄이었는데,
+ * 사용자 결정(2026-12-02)으로 둘을 나눴다.
+ */
 export const RELATION_FOCUS: Record<Relation, string> = {
   lover: '애정 표현 방식, 갈등 패턴',
   friend: '케미, 같이 하면 좋은 것',
   family: '거리 조절법, 부딪히는 지점',
+  coworker: '일하는 방식의 합, 부딪히는 지점',
+};
+
+/** 관계 유형별로 글에 쓸 장면. 다른 사이의 이야기로 넘어가지 않게 한다 */
+export const RELATION_SCENE: Record<Relation, string> = {
+  lover: '둘이 데이트하고 연락하고 다투고 화해하는 장면. 결혼이나 미래를 단정하지 않는다',
+  friend: '같이 놀고 여행 가고 고민을 들어 주는 장면. 연애 감정으로 풀지 않는다',
+  family: '한집에서 지내거나 명절·안부 전화·집안일로 마주치는 장면. 누가 부모이고 자식인지는 자료에 없으니 짐작하지 않는다',
+  coworker: '회의, 역할 나누기, 마감, 보고와 피드백 같은 일터의 장면. 사적인 감정이나 연애로 풀지 않고, 누가 윗사람인지는 자료에 없으니 짐작하지 않는다',
 };
 
 /** 자리가 뜻하는 것 */
@@ -101,6 +113,7 @@ export function buildCompatFacts(first: CompatPerson, second: CompatPerson, rela
   const facts = {
     관계: relationLabel(relation),
     관계별_풀이가_다룰_것: RELATION_FOCUS[relation],
+    관계에_맞는_장면: RELATION_SCENE[relation],
     첫째_사람: personFacts(first),
     둘째_사람: personFacts(second),
     궁합: {

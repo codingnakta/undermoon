@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CompatReportResponse } from '@/app/api/compat/report/route';
 import { Headline, Paragraphs, WritingLines } from '@/components/report-parts';
+import { ShareCard } from '@/components/ShareCard';
 import { ElementExchange, EmblemMoon, ThreadPair } from '@/components/thread';
 import { ChapterHeading, PrimaryButton, PrimaryLink, SecondaryLink, TopBar, WolhaLine } from '@/components/ui';
 import { ASSETS, type WolhaFace } from '@/lib/assets';
@@ -46,10 +47,12 @@ async function requestReport(friendshipId: string): Promise<CompatReportResponse
  * 궁합 풀이. 붉은 실(점수, 가닥 수, 한 줄 평)은 언제나 보이고,
  * 나머지 세 섹션은 두 사람이 모두 자기 풀이를 연 뒤에만 보인다.
  */
-export function CompatView({ data, generate = true }: {
+export function CompatView({ data, generate = true, shareSrc }: {
   data: CompatPageData;
   /** false면 글을 쓰러 가지 않는다 (견본 화면용) */
   generate?: boolean;
+  /** 공유 카드를 만들어 주는 주소 (견본 화면은 견본 카드 주소를 넘긴다) */
+  shareSrc?: string;
 }) {
   const [report, setReport] = useState<CompatReportContent | null>(data.report);
   const [writing, setWriting] = useState(false);
@@ -116,6 +119,16 @@ export function CompatView({ data, generate = true }: {
           <ThreadPair left={first} right={second} score={data.score} strands={data.strands} />
         </div>
         <WolhaLine face={FACE_BY_STRANDS[data.strands]}>{data.oneLiner}</WolhaLine>
+        {data.access !== 'not-connected' && (
+          <div className="flex flex-col gap-2">
+            <ShareCard
+              src={shareSrc ?? `/api/share/pair?f=${data.friendshipId}`}
+              filename="wolha-thread.png"
+              alt={`${first.nickname}와 ${second.nickname}의 공유 카드. ${data.score}점, 붉은 실 ${data.strands}가닥. ${data.oneLiner}`}
+            />
+            <p className="m-0 text-center text-[13px] text-mist">두 사람의 별명과 일간, 점수, 한 줄 평만 담겨.</p>
+          </div>
+        )}
       </section>
 
       {open && report && (

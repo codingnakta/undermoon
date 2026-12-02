@@ -94,6 +94,10 @@ describe('궁합 풀이에 쓰는 자료', () => {
     expect(instruction).toContain('"서하"(첫째 사람)');
     expect(instruction).toContain('"지안"(둘째 사람)');
     expect(instruction).toContain('거리 조절법, 부딪히는 지점');
+    const coworker = buildCompatInstruction(buildCompatFacts(seoha, jian, 'coworker').facts);
+    expect(coworker).toContain('일하는 방식의 합, 부딪히는 지점');
+    expect(coworker).toContain('일터의 장면');
+    expect(instruction).not.toContain('일터의 장면');
     expect(buildCompatContext(facts)).toContain('<궁합_자료>');
     expect(buildCompatInstruction(facts, '문단이 너무 김')).toContain('문단이 너무 김');
   });

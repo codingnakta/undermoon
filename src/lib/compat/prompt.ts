@@ -59,8 +59,9 @@ meeting (두 기운의 만남) — paragraphs ${COMPAT_SHAPE.meeting}개
 
 relation (관계별 풀이) — paragraphs ${COMPAT_SHAPE.relation}개
   "${facts.관계}" 사이로서의 둘을 다룬다. 다룰 것: ${facts.관계별_풀이가_다룰_것}.
+  장면은 이 사이에 맞는 것만 쓴다: ${facts.관계에_맞는_장면}.
   1)과 2)는 다룰 것의 두 가지를 하나씩 맡는다. 3)은 이 사이를 오래 좋게 가져가려면 둘이 같이 해 보면 좋은 것 한두 가지를 구체적으로 권한다.
-  다른 사이(예: 친구인데 연애 이야기)로 넘어가지 않는다.
+  다른 사이(예: 친구인데 연애 이야기, 동료인데 집안 이야기)로 넘어가지 않는다. meeting과 caution에서도 같은 사이의 장면으로 말한다.
 
 caution (서로 조심할 것) — paragraphs 정확히 ${COMPAT_SHAPE.caution}개
   각자의 지뢰를 한 가지씩 말한다. 장난기를 조금 빼고 진심으로 말한다.

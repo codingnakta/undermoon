@@ -59,7 +59,9 @@ describe('궁합 맛보기의 한 줄 평', () => {
 
   it('관계 이름', () => {
     expect(relationLabel('lover')).toBe('연인 · 썸');
-    expect(relationLabel('family')).toBe('가족 · 동료');
+    expect(relationLabel('family')).toBe('가족');
+    expect(relationLabel('coworker')).toBe('동료');
+    expect(RELATIONS.map((r) => r.key)).toEqual(['lover', 'friend', 'family', 'coworker']);
   });
 });
 

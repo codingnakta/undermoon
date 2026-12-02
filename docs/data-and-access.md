@@ -23,7 +23,7 @@ DB는 Supabase(Postgres)다. 테이블 정의와 접근 규칙은 `supabase/migr
 
 `reports.preferred_gender`(마음이 가는 쪽)도 서버만 쓴다. 초상 그림 파일은 비공개 저장소 `portraits`에 있고 브라우저에서 직접 읽을 수 없다. 서버가 본인 확인 뒤 1시간짜리 주소를 내준다.
 
-6단계에서 추가한 테이블 (`0005_invites_and_friends.sql`, `0006_connect_on_login.sql`):
+6단계에서 추가한 테이블 (`0005_invites_and_friends.sql`, `0006_connect_on_login.sql`, 관계 유형은 `0008_relation_coworker.sql`에서 연인·친구·가족·동료 네 가지로):
 
 | 테이블 | 내용 | 누가 쓰나 | 누가 읽나 |
 |---|---|---|---|

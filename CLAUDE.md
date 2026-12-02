@@ -11,6 +11,7 @@
 - `docs/data-and-access.md` — 계정, 테이블, 접근 규칙과 검증 결과.
 - `docs/portraits-and-lucky.md` — 인연의 초상(그림 생성), 행운의 색과 물건, 갈무리(요약). 기획서 밖에서 추가된 기능.
 - 초대·궁합 맛보기·친구 연결의 흐름과 누가 무엇을 보는지는 `docs/data-and-access.md`의 6단계 절.
+- `docs/share-cards.md` — 공유 카드(1080x1920) 합성, 글자를 칸에 맞추는 방법.
 
 ## 지켜야 할 것
 - 사주 계산은 전부 `src/lib/saju/`의 코드로 한다. LLM에게 계산을 시키지 않는다.
@@ -26,6 +27,8 @@
 - 서비스의 궁합은 `calculateFriendCompatibility`(시주 제외)로 잰다.
 - 궁합 풀이는 두 사람이 모두 결제하고 이어져 있을 때만 연다. 판정은 `compatAccess` 하나로 하고, `compat_reports`는 서버만 읽는다.
 - 궁합 풀이의 자료(`src/lib/compat/facts.ts`)에는 생년월일시와 일간 말고 다른 글자를 넣지 않는다.
+- 관계 유형은 네 가지다: 연인·썸(`lover`), 친구(`friend`), 가족(`family`), 동료(`coworker`).
+- 공유 카드에는 별명, 일간, 점수, 한 줄 평만 넣는다. 글자는 `fitText`로 칸에 맞춰 넣는다(칸의 위치는 틀 그림에서 잰 값).
 
 ## 명령
 - `npm run dev` — 개발 서버
@@ -38,6 +41,7 @@
 - `npx tsx scripts/compare-models.ts` — 모델별 풀이 결과와 비용 비교 (`ANTHROPIC_API_KEY` 필요, 실제 비용 발생)
 - `npx tsx scripts/verify-rls.ts` — 실제 프로젝트에서 접근 규칙 검증
 - `python3 -I scripts/assets/prepare_assets.py` — `assets-src/`의 원본에서 `public/assets/` 만들기 (`--only lucky`처럼 한 묶음만 가능)
+- 같은 방식으로 `/dev/share?kind=solo|pair&case=long` — 견본 공유 카드 보기
 - `npm run playground:build` — 계산 확인 페이지(`playground/dist/saju-check.html`) 만들기
 
 ## 진행 상황
@@ -50,7 +54,8 @@
 - **실제 모델로 확인하지 못한 것**: 2~9장 글 생성, 초상 그림 생성. 이 작업 환경에 쓸 수 있는 키가 없었다. 배포 환경에서 처음 돌아간다
 - 6단계 초대, 친구, 궁합 맛보기: 코드 완료. 테이블과 접근 규칙을 적용하고 검증함 (`/friends`, `/invite/[token]`, `/invite/[token]/result`). 받은 사람은 점수를 본 뒤 로그인만 하면 이어지고, 맛보기 때 적은 별명과 생년월일은 `/start`에 미리 채워진다. 링크 만들기부터 잇기까지의 실제 흐름은 배포 환경에서 돌아간다
 - 7단계 궁합 풀이: 코드 완료 (`/friends/[id]`, `POST /api/compat/report`). 테이블과 접근 규칙을 적용하고 검증함. 열람 조건은 테스트로 확인함. 실제 모델로 글을 쓰는 것은 배포 환경에서 처음 돌아간다
-- 8단계 공유 카드: 시작 전
+- 8단계 공유 카드: 코드 완료 (`GET /api/share/solo`, `GET /api/share/pair`). 견본 값으로 그린 카드에서 글자가 칸 밖으로 나가지 않는 것을 확인함. 로그인한 사용자의 실제 기록으로 만드는 것은 배포 환경에서 처음 돌아간다
+- 기획서의 8단계가 모두 코드로 들어갔다. 남은 것: 가격을 정하면 토스 결제, 배포 환경에서의 실사용 확인
 
 ## 구조
 - `src/config/app.ts` — 서비스 설정값(이름, 가격, 기간)
@@ -60,6 +65,7 @@
 - `src/lib/image/` — 그림 생성 호출부 (교체 가능)
 - `src/lib/portrait/` — 초상에 누구를 그릴지 사주에서 정하는 규칙
 - `src/lib/lucky.ts` — 행운의 색과 물건
+- `src/lib/share/` — 공유 카드 합성과 글자 맞추기. 글꼴은 `src/assets/fonts/`
 - `src/lib/compat/` — 궁합: 한 줄 평(정해진 문장), 열람 조건, 모델에 넘길 자료, 프롬프트, 표현 규칙 검사
 - `src/lib/supabase/` — 브라우저용, 사용자 권한 서버용, 서버 전용(비밀 키) 클라이언트
 - `src/lib/data/` — 사주와 리포트, 초대와 친구 관계, 궁합 풀이를 읽고 쓰는 곳
