@@ -12,6 +12,7 @@ import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
 import type { PersonCard } from '@/lib/data/friends';
 import type { MyReport } from '@/lib/data/report';
 import { CHAPTERS } from '@/lib/report/chapters';
+import { buildTeasers } from '@/lib/report/teasers';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
 import { PayBox, type PaymentInfo } from './PayBox';
 
@@ -101,6 +102,8 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
   const { nickname, chart } = report;
   const dm = chart.dayMaster;
   const emblem = ILGAN_EMBLEM[dm.key] ?? '';
+  // 각 장이 무엇을 말해 줄지 귀띔하는 한 줄. 계산된 값으로 만든 정해진 문장이다 (모델을 부르지 않는다)
+  const teasers = buildTeasers({ chart, detail: report.detail, questions: report.questions });
 
   return (
     <main className="flex flex-col gap-8 px-6 pb-10 pt-7">
@@ -153,17 +156,20 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
       <div className="flex flex-col gap-0">
         <div className="changsal" aria-hidden="true" />
         <div className="flex items-baseline justify-between pb-1.5 pt-3">
-          <h2 className="m-0 font-display text-lg font-normal tracking-[2px] text-brass">펼칠 이야기</h2>
+          <h2 className="m-0 font-display text-lg font-normal tracking-[2px] text-brass">펼치면 듣게 될 이야기</h2>
           <span className="text-[13px] text-mist">열 장 · 인연의 초상 두 장</span>
         </div>
         <ul className="m-0 list-none p-0">
           {CHAPTERS.map((c) => (
-            <li key={c.no} className="flex justify-between border-b border-moon/15 px-0.5 py-[11px] text-[15px] text-mist">
-              <span>
-                <span className="inline-block w-[30px] font-hanja text-brass">{c.mark}</span>
-                {c.title}
-              </span>
-              <span className="text-xs">잠김</span>
+            <li key={c.no} className="flex flex-col gap-1.5 border-b border-moon/15 px-0.5 py-[11px]">
+              <div className="flex justify-between text-[15px] text-mist">
+                <span>
+                  <span className="inline-block w-[30px] font-hanja text-brass">{c.mark}</span>
+                  {c.title}
+                </span>
+                <span className="text-xs">잠김</span>
+              </div>
+              {teasers[c.no] && <p className="m-0 pl-[30px] text-[14.5px] leading-[1.7] text-moon">{teasers[c.no]}</p>}
             </li>
           ))}
         </ul>
@@ -208,6 +214,12 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
             </PrimaryButton>
             <p className="m-0 text-center text-[13px] text-mist">열 장을 다 쓰는 데 3분쯤 걸려.</p>
           </>
+        )}
+
+        {!report.isAnonymous && (
+          <p className="m-0 pb-1 text-center font-display text-[19px] leading-[1.5] text-moon">
+            여기까지가 글자고, 이야기는 지금부터야.
+          </p>
         )}
 
         {/* 가격이 정해져 있으면 결제를 거쳐 연다 */}
