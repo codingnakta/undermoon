@@ -44,6 +44,9 @@
 - 같은 방식으로 `/dev/share?kind=solo|pair&case=long` — 견본 공유 카드 보기
 - `npm run playground:build` — 계산 확인 페이지(`playground/dist/saju-check.html`) 만들기
 
+## 연결된 도구
+- `.mcp.json` — PayApp API 문서 검색 서버(`payapp-api`). PayApp 결제를 붙일 때 API 명세와 샘플 코드를 찾는 데 쓴다. 문서가 꾸러미 안에 들어 있어 바깥 접속이 필요 없다. 버전을 고정해 두었으니(1.0.2) 올릴 때는 내용을 확인하고 올린다.
+
 ## 진행 상황
 - 1단계 사주 계산 모듈: 완료
 - 2단계 프로젝트 뼈대, 디자인 기준, 에셋 연결: 완료 (랜딩 `/`, 정보 입력 `/start`, 여덟 글자 `/report/preview`)
