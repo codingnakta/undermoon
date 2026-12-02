@@ -25,9 +25,9 @@ export const ASSETS = {
 
 /**
  * 키비주얼 영상(public/assets/wolha/keyvisual.mp4)이 준비됐는지. 꺼져 있으면 랜딩은 그림만 보여 준다.
- * 2026-12-02에 받은 영상은 생성 도구의 워터마크가 찍혀 있어 넣지 않았다. 워터마크 없이 받은 파일이 오면 넣고 켠다.
+ * 지금 영상은 2026-12-02에 Higgsfield에서 키비주얼 그림을 처음·끝 장면으로 넣어 만든 6초 반복 영상이다 (워터마크 없음).
  */
-export const KEYVISUAL_VIDEO_READY = false;
+export const KEYVISUAL_VIDEO_READY = true;
 
 /** 일간 문양이 무엇을 그린 것인지 (대체 텍스트와 캡션용) */
 export const ILGAN_EMBLEM: Record<string, string> = {
