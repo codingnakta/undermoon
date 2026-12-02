@@ -18,7 +18,7 @@ DB는 Supabase(Postgres)다. 테이블 정의와 접근 규칙은 `supabase/migr
 | `saju_charts` | 계산된 사주(JSON), 일간 | 서버 | 본인 |
 | `reports` | 리포트 한 건, 질문 | 서버 | 본인 |
 | `report_chapters` | 챕터 본문(JSON), 무료 여부 | 서버 | 본인. 유료 챕터는 결제 뒤에만 |
-| `payments` | 결제 기록 | 서버 | 본인 |
+| `payments` | 결제 기록(금액, 상태, 결제 대행사, 대행사의 거래 번호). 구매자 휴대폰 번호는 저장하지 않는다 | 서버. `paid`로 바꾸는 것은 PayApp의 결제 통보뿐이다 (`docs/payment.md`) | 본인 |
 | `report_portraits` | 인연의 초상 기록(종류, 상태, 파일 경로) | 서버 | 본인. 결제 뒤에만 |
 
 `reports.preferred_gender`(마음이 가는 쪽)도 서버만 쓴다. 초상 그림 파일은 비공개 저장소 `portraits`에 있고 브라우저에서 직접 읽을 수 없다. 서버가 본인 확인 뒤 1시간짜리 주소를 내준다.

@@ -15,6 +15,7 @@ import type { MyReport } from '@/lib/data/report';
 import { CHAPTERS, FREE_CHAPTER_NOS } from '@/lib/report/chapters';
 import type { ChapterContent } from '@/lib/report/schema';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
+import { PayBox, type PaymentInfo } from './PayBox';
 
 const ELEMENT_HANJA = { wood: '木', fire: '火', earth: '土', metal: '金', water: '水' } as const;
 
@@ -23,11 +24,15 @@ type Chapters = Record<number, ChapterContent>;
 const linkClass =
   'cursor-pointer border-0 bg-transparent p-0 text-center font-[inherit] text-[15px] text-brass underline underline-offset-4';
 
-export function PreviewView({ report, loginResult, pendingInvites = [] }: {
+export function PreviewView({ report, loginResult, pendingInvites = [], payment = { price: 0, ready: false }, paidReturn = false }: {
   report: MyReport;
   loginResult: 'exists' | 'failed' | null;
   /** 맛보기는 봤지만 아직 잇지 않은 초대 */
   pendingInvites?: Array<{ token: string; sender: PersonCard }>;
+  /** 가격과 결제 준비 여부. 가격이 0원이면 결제 없이 연다 */
+  payment?: PaymentInfo;
+  /** 결제 화면에서 막 돌아온 경우 */
+  paidReturn?: boolean;
 }) {
   const router = useRouter();
   const [chapters, setChapters] = useState<Chapters>(report.chapters);
@@ -276,7 +281,7 @@ export function PreviewView({ report, loginResult, pendingInvites = [] }: {
           </p>
         )}
 
-        {allDone && !report.isAnonymous && (
+        {allDone && !report.isAnonymous && payment.price === 0 && (
           <>
             <PrimaryButton type="button" onClick={() => void unlock()} busy={busy === 'unlock'} disabled={busy !== null}>
               {busy === 'unlock' ? '여는 중' : '남은 여덟 장 펼치기'}
@@ -284,6 +289,9 @@ export function PreviewView({ report, loginResult, pendingInvites = [] }: {
             <p className="m-0 text-center text-[13px] text-mist">여덟 장을 다 쓰는 데 2~3분쯤 걸려.</p>
           </>
         )}
+
+        {/* 가격이 정해져 있으면 결제를 거쳐 연다 */}
+        {allDone && !report.isAnonymous && payment.price > 0 && <PayBox payment={payment} returned={paidReturn} />}
 
         <button type="button" onClick={() => void leave()} disabled={busy !== null} aria-busy={busy === 'leave' || undefined} className={linkClass}>
           {busy === 'leave' ? '나가는 중…' : report.isAnonymous ? '다른 생년월일로 다시 보기' : '로그아웃'}

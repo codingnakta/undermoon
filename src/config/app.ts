@@ -8,8 +8,15 @@ export const APP_NAME = '월하사주';
 export const APP_NAME_HANJA = '月下四柱';
 export const APP_TAGLINE = '달 아래에서 펼쳐 보는 여덟 글자';
 
-/** 개인 사주 리포트 가격(원). 0이면 결제 단계를 건너뛴다 */
-export const REPORT_PRICE = 0;
+/**
+ * 개인 사주 풀이 가격(원). 0이면 결제 단계를 건너뛴다.
+ * 1,000원 이상이면 PayApp 결제를 거쳐 연다 (PayApp의 최소 결제 금액이 1,000원이다).
+ * 사용자 결정(2026-12-02): 정가 5,900원, 할인가 2,900원.
+ */
+export const REPORT_PRICE: number = 2900;
+
+/** 정가(원). 화면에서 줄을 그어 보여 주는 값이고 결제 금액에는 쓰이지 않는다. 할인이 없으면 REPORT_PRICE와 같게 둔다 */
+export const REPORT_LIST_PRICE: number = 5900;
 
 /** 초대 링크 유효 기간(일) */
 export const INVITE_TTL_DAYS = 3;
