@@ -1,7 +1,8 @@
 import Image from 'next/image';
+import { HeroVideo } from '@/components/HeroVideo';
 import { PrimaryLink } from '@/components/ui';
 import { APP_NAME, APP_NAME_HANJA } from '@/config/app';
-import { ASSETS } from '@/lib/assets';
+import { ASSETS, KEYVISUAL_VIDEO_READY } from '@/lib/assets';
 
 export default function LandingPage() {
   return (
@@ -15,6 +16,8 @@ export default function LandingPage() {
           sizes="(max-width: 430px) 100vw, 430px"
           className="object-cover object-top"
         />
+        {/* 같은 그림을 움직이게 만든 영상. 재생이 시작되면 그림 위에 겹쳐 나타난다 */}
+        {KEYVISUAL_VIDEO_READY && <HeroVideo src={ASSETS.keyvisualVideo} className="object-cover object-top" />}
         <div className="night-fade absolute inset-0" aria-hidden="true" />
 
         <div className="night-top absolute inset-x-0 top-0 h-24" aria-hidden="true" />

@@ -9,6 +9,8 @@ export type WolhaPose = 'greet' | 'thread' | 'letter';
 
 export const ASSETS = {
   keyvisual: '/assets/wolha/keyvisual.png',
+  /** 키비주얼을 움직이게 만든 영상 (같은 구도, 소리 없음, 짧은 반복). 파일을 넣은 뒤 KEYVISUAL_VIDEO_READY를 켠다 */
+  keyvisualVideo: '/assets/wolha/keyvisual.mp4',
   face: (tag: WolhaFace) => `/assets/wolha/face-${tag}.png`,
   pose: (name: WolhaPose) => `/assets/wolha/pose-${name}.png`,
   /** key는 사주 결과의 dayMaster.key (예: byeong-hwa) */
@@ -20,6 +22,12 @@ export const ASSETS = {
   shareSolo: '/assets/frame/share-solo.png',
   sharePair: '/assets/frame/share-pair.png',
 } as const;
+
+/**
+ * 키비주얼 영상(public/assets/wolha/keyvisual.mp4)이 준비됐는지. 꺼져 있으면 랜딩은 그림만 보여 준다.
+ * 2026-12-02에 받은 영상은 생성 도구의 워터마크가 찍혀 있어 넣지 않았다. 워터마크 없이 받은 파일이 오면 넣고 켠다.
+ */
+export const KEYVISUAL_VIDEO_READY = false;
 
 /** 일간 문양이 무엇을 그린 것인지 (대체 텍스트와 캡션용) */
 export const ILGAN_EMBLEM: Record<string, string> = {
