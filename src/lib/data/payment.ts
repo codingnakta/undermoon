@@ -76,6 +76,22 @@ export async function startPayment(input: { userId: string; phone: string; origi
 }
 
 /**
+ * 통보가 왔다는 것과 어떻게 처리했는지를 남긴다. 결제가 반영되지 않을 때 원인을 찾는 데 쓴다.
+ * 가맹점 정보와 휴대폰 번호는 남기지 않는다. 기록에 실패해도 통보 처리는 계속한다.
+ */
+async function logFeedback(form: FeedbackForm, verified: boolean, outcome: string): Promise<void> {
+  const clip = (value: string | undefined, max: number) => (value ? value.slice(0, max) : null);
+  try {
+    await getAdminSupabase().from('payment_events').insert({
+      provider: 'payapp', order_id: clip(form.var1, 64), provider_tx_id: clip(form.mul_no, 32),
+      pay_state: clip(form.pay_state, 8), price: clip(form.price, 16), verified, outcome: outcome.slice(0, 200),
+    });
+  } catch (error) {
+    console.error('[payment] 통보 기록을 남기지 못함', error);
+  }
+}
+
+/**
  * PayApp이 보낸 결제 통보(웹훅)를 반영한다. 돌려주는 본문을 그대로 답으로 보낸다.
  * "SUCCESS"가 아니면 PayApp이 5분 간격으로 다시 보낸다 (총 10회).
  */
@@ -86,6 +102,7 @@ export async function applyFeedback(form: FeedbackForm): Promise<{ status: numbe
   const verified = verifyFeedback(config, form);
   if (!verified.ok) {
     console.error(`[payment] 결제 통보 검증 실패: ${verified.reason}`);
+    await logFeedback(form, false, `검증 실패: ${verified.reason}`);
     return { status: 403, body: 'FAIL' };
   }
 
@@ -98,7 +115,10 @@ export async function applyFeedback(form: FeedbackForm): Promise<{ status: numbe
       .select('id, user_id, amount, status, provider, provider_tx_id')
       .eq('id', orderId)
       .maybeSingle();
-    if (found.error) return { status: 500, body: 'FAIL' };
+    if (found.error) {
+      await logFeedback(form, true, `결제 기록을 읽지 못함: ${found.error.message}`);
+      return { status: 500, body: 'FAIL' };
+    }
     if (found.data) {
       payment = {
         id: found.data.id as string, userId: found.data.user_id as string, amount: found.data.amount as number,
@@ -111,10 +131,12 @@ export async function applyFeedback(form: FeedbackForm): Promise<{ status: numbe
   const plan = planFeedback(payment, form);
   if (plan.respond === 'FAIL') {
     console.error(`[payment] 결제 통보를 받아들이지 않음: ${plan.note} (pay_state=${form.pay_state})`);
+    await logFeedback(form, true, `받아들이지 않음: ${plan.note}`);
     return { status: 400, body: 'FAIL' };
   }
   if (!plan.change || !payment) {
     console.log(`[payment] 결제 통보: ${plan.note}`);
+    await logFeedback(form, true, plan.note);
     return { status: 200, body: 'SUCCESS' };
   }
 
@@ -126,11 +148,13 @@ export async function applyFeedback(form: FeedbackForm): Promise<{ status: numbe
     .eq('status', payment.status);
   if (updated.error) {
     console.error(`[payment] 결제 기록을 바꾸지 못함: ${updated.error.message}`);
+    await logFeedback(form, true, `결제 기록을 바꾸지 못함: ${updated.error.message}`);
     return { status: 500, body: 'FAIL' };
   }
   if (plan.change.status === 'paid') {
     await admin.from('reports').update({ status: 'generating', updated_at: new Date().toISOString() }).eq('user_id', payment.userId);
   }
   console.log(`[payment] 결제 통보 반영: ${plan.note} (${payment.amount}원)`);
+  await logFeedback(form, true, `반영: ${plan.note}`);
   return { status: 200, body: 'SUCCESS' };
 }
