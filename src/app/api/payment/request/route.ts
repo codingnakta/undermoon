@@ -38,6 +38,8 @@ export async function POST(request: Request) {
   if (!phone) return fail('휴대폰 번호를 확인해 주세요. 010으로 시작하는 번호를 입력해 주세요.', 400, 'phone');
 
   const origin = siteOrigin(request);
+  // 통보가 오지 않을 때 어느 주소로 받기로 했는지 확인할 수 있게 남긴다
+  console.log(`[payment] 결제요청: 통보를 받을 주소 ${origin ?? '(없음)'}, 접속한 주소 ${new URL(request.url).host}`);
   if (!origin) return fail('지금은 결제를 열 수 없습니다. 잠시 뒤에 다시 시도해 주세요.', 503);
 
   try {

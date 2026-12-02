@@ -209,6 +209,13 @@ describe('PayApp에 알려 줄 우리 사이트 주소', () => {
     expect(siteOrigin(request('https://preview.example.dev/x'), { APP_ORIGIN: 'https://wolha.kr/' })).toBe('https://wolha.kr');
   });
 
+  it('배포마다 생기는 주소로 접속해도, 통보는 프로젝트의 대표 주소로 받는다', () => {
+    const env = { VERCEL_PROJECT_PRODUCTION_URL: 'undermoon-azfk.vercel.app' };
+    expect(siteOrigin(request('https://undermoon-azfk-abc123-team.vercel.app/api/payment/request'), env)).toBe('https://undermoon-azfk.vercel.app');
+    // 직접 정한 주소가 있으면 그것이 먼저다
+    expect(siteOrigin(request('https://x.vercel.app/y'), { ...env, APP_ORIGIN: 'https://wolha.kr' })).toBe('https://wolha.kr');
+  });
+
   it('밖에서 접속할 수 없는 주소면 결제를 열지 않는다', () => {
     expect(siteOrigin(request('http://example.com/x'), {})).toBeNull();
     expect(siteOrigin(request('https://localhost:3000/x'), {})).toBeNull();
