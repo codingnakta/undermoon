@@ -53,14 +53,14 @@ export function ConsentChecks({ value, onChange }: { value: ConsentValue; onChan
           onChange={(e) => onChange({ terms: e.target.checked, privacy: e.target.checked, age: e.target.checked })}
           className="size-4 shrink-0 accent-[#efeae0]"
         />
-        모두 동의해
+        모두 동의합니다
       </label>
-      {row('terms', '이용약관에 동의해', '/terms')}
+      {row('terms', '이용약관에 동의합니다', '/terms')}
       {row(
-        'privacy', '개인정보 수집·이용에 동의해', '/privacy',
-        '별명, 생년월일시, 성별, 질문을 사주 계산과 풀이에 써. 풀이 글은 해외의 AI 서비스가 쓰고, 그때 계산된 사주와 별명, 질문이 넘어가.',
+        'privacy', '개인정보 수집·이용에 동의합니다', '/privacy',
+        '별명, 생년월일시, 성별, 질문을 사주 계산과 풀이에 사용합니다. 풀이 글은 해외의 AI 서비스가 작성하며, 이때 계산된 사주와 별명, 질문이 전달됩니다.',
       )}
-      {row('age', `만 ${MIN_AGE}세 이상이야`)}
+      {row('age', `만 ${MIN_AGE}세 이상입니다`)}
     </fieldset>
   );
 }

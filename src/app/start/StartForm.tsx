@@ -93,7 +93,7 @@ export function StartForm({ prefill = null }: {
     if (!gender) return { ok: false, field: 'birth', message: '성별을 골라 줘.' };
     if (!preferredGender) return { ok: false, field: 'preferredGender', message: '마음이 가는 쪽을 골라 줘.' };
     if (!questions.some((q) => q.trim())) return { ok: false, field: 'questions', message: '궁금한 걸 하나는 적어 줘.' };
-    if (!allConsented(consent)) return { ok: false, field: 'consent', message: '세 가지 모두 동의해 줘.' };
+    if (!allConsented(consent)) return { ok: false, field: 'consent', message: '세 가지 모두 동의해 주세요.' };
     return null;
   }
 

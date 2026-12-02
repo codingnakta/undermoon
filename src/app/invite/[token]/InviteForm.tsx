@@ -48,7 +48,7 @@ export function InviteForm({ token, needsBirth, needsNickname, initialNickname =
     if (needsNickname && !nickname.trim()) return setError('뭐라고 부르면 될지 알려 줘.');
     if (needsBirth && (!year || !month || !day)) return setError('생년월일을 모두 적어 줘.');
     if (!relation) return setError('어떤 사이인지 골라 줘.');
-    if (needsConsent && !allConsented(consent)) return setError('세 가지 모두 동의해 줘.');
+    if (needsConsent && !allConsented(consent)) return setError('세 가지 모두 동의해 주세요.');
     setError(null);
     startTransition(async () => {
       // 가입 없이 본다: 로그인 상태가 없으면 익명 계정을 만든다

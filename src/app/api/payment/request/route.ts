@@ -24,35 +24,35 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return fail('요청을 읽지 못했어.', 400);
+    return fail('요청을 읽지 못했습니다.', 400);
   }
 
   const { supabase, user } = await getCurrentUser();
-  if (!user) return fail('먼저 네 정보를 적어 줘.', 401);
-  if (user.is_anonymous) return fail('결제는 로그인한 뒤에 할 수 있어.', 403);
+  if (!user) return fail('먼저 정보를 입력해 주세요.', 401);
+  if (user.is_anonymous) return fail('결제는 로그인한 뒤에 할 수 있습니다.', 403);
 
   const { data: report } = await supabase.from('reports').select('id').eq('user_id', user.id).maybeSingle();
-  if (!report) return fail('먼저 네 정보를 적어 줘.', 404);
+  if (!report) return fail('먼저 정보를 입력해 주세요.', 404);
 
   const phone = normalizePhone(body.phone);
-  if (!phone) return fail('휴대폰 번호를 다시 봐 줘. 010으로 시작하는 번호를 적어 줘.', 400, 'phone');
+  if (!phone) return fail('휴대폰 번호를 확인해 주세요. 010으로 시작하는 번호를 입력해 주세요.', 400, 'phone');
 
   const origin = siteOrigin(request);
-  if (!origin) return fail('지금은 결제를 열 수 없어. 잠시 뒤에 다시 와 줘.', 503);
+  if (!origin) return fail('지금은 결제를 열 수 없습니다. 잠시 뒤에 다시 시도해 주세요.', 503);
 
   try {
     const result = await startPayment({ userId: user.id, phone, origin });
     if (result.ok) return NextResponse.json<PaymentRequestResponse>({ ok: true, payUrl: result.payUrl });
-    if (result.reason === 'already-paid') return fail('이미 결제한 풀이야. 새로 고쳐 볼래?', 409);
-    if (result.reason === 'not-ready') return fail('결제는 아직 준비 중이야.', 503);
-    if (result.reason === 'too-many') return fail('결제 창을 너무 여러 번 열었어. 조금 뒤에 다시 해 줘.', 429);
-    if (result.reason === 'phone') return fail('휴대폰 번호를 다시 봐 줘.', 400, 'phone');
-    if (result.reason === 'no-answer') return fail('결제 대행사(페이앱)가 지금 답을 안 해. 잠시 뒤에 다시 해 줘.', 504);
-    return fail('결제 창을 열지 못했어. 잠시 뒤에 다시 해 줘.', 502);
+    if (result.reason === 'already-paid') return fail('이미 결제하신 풀이입니다. 화면을 새로 고쳐 주세요.', 409);
+    if (result.reason === 'not-ready') return fail('결제는 아직 준비 중입니다.', 503);
+    if (result.reason === 'too-many') return fail('결제 창을 여러 번 여셨습니다. 조금 뒤에 다시 시도해 주세요.', 429);
+    if (result.reason === 'phone') return fail('휴대폰 번호를 확인해 주세요.', 400, 'phone');
+    if (result.reason === 'no-answer') return fail('결제 대행사(페이앱)가 지금 응답하지 않습니다. 잠시 뒤에 다시 시도해 주세요.', 504);
+    return fail('결제 창을 열지 못했습니다. 잠시 뒤에 다시 시도해 주세요.', 502);
   } catch (error) {
     if (error instanceof AdminNotConfiguredError) {
       console.error('[payment] SUPABASE_SECRET_KEY가 없어 결제 기록을 만들지 못함');
-      return fail('지금은 결제를 열 수 없어. 잠시 뒤에 다시 와 줘.', 503);
+      return fail('지금은 결제를 열 수 없습니다. 잠시 뒤에 다시 시도해 주세요.', 503);
     }
     throw error;
   }

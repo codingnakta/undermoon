@@ -70,8 +70,8 @@ export function PayBox({ payment, returned }: {
   }, [returned, router]);
 
   async function pay() {
-    if (!phone.trim()) return setError('휴대폰 번호를 적어 줘.');
-    if (!agreed) return setError('아래 안내를 읽고 동의해 줘.');
+    if (!phone.trim()) return setError('휴대폰 번호를 입력해 주세요.');
+    if (!agreed) return setError('환불 안내를 읽고 동의해 주세요.');
     setBusy(true);
     setError(null);
     let result: PaymentRequestResponse;
@@ -83,7 +83,7 @@ export function PayBox({ payment, returned }: {
       });
       result = (await response.json()) as PaymentRequestResponse;
     } catch {
-      result = { ok: false, message: '연결이 끊겼어. 한 번 더 눌러 줘.' };
+      result = { ok: false, message: '연결이 끊겼습니다. 한 번 더 눌러 주세요.' };
     }
     if (!result.ok) {
       setBusy(false);
@@ -94,29 +94,31 @@ export function PayBox({ payment, returned }: {
     window.location.assign(result.payUrl);
   }
 
+  const discounted = payment.listPrice !== undefined && payment.listPrice > payment.price;
+
   if (checking) {
-    return <WritingLines label="결제를 확인하는 중이야. 잠깐만 기다려 줘" />;
+    return <WritingLines label="결제를 확인하고 있습니다. 잠시만 기다려 주세요" />;
   }
 
   if (!payment.ready) {
-    return <p className="m-0 text-center text-[15px] text-mist">결제는 아직 준비 중이야. 조금만 기다려 줘.</p>;
+    return <p className="m-0 text-center text-[15px] text-mist">결제는 아직 준비 중입니다. 조금만 기다려 주세요.</p>;
   }
 
   return (
     <div className="flex flex-col gap-4">
       {late && (
         <p role="alert" className="m-0 text-center text-[14px] leading-[1.7] text-thread-soft">
-          결제 확인이 늦어지고 있어. 결제를 마쳤다면 잠시 뒤에 새로 고쳐 줘. 결제하지 않았다면 다시 해도 돼.
+          결제 확인이 늦어지고 있습니다. 결제를 마치셨다면 잠시 뒤에 새로 고쳐 주세요. 결제하지 않으셨다면 다시 진행하셔도 됩니다.
         </p>
       )}
 
       <div className="flex items-baseline justify-between border-y border-moon/15 py-3.5">
         <span className="text-sm text-mist">남은 여덟 장 전체</span>
         <span className="flex items-baseline gap-2.5">
-          {payment.listPrice !== undefined && payment.listPrice > payment.price && (
+          {discounted && (
             <>
               <span className="sr-only">정가</span>
-              <s className="text-sm text-mist">{won(payment.listPrice)}</s>
+              <s className="text-sm text-mist">{won(payment.listPrice!)}</s>
               <span className="sr-only">할인가</span>
             </>
           )}
@@ -140,7 +142,7 @@ export function PayBox({ payment, returned }: {
           className="w-full border-0 border-b border-brass/60 bg-transparent px-0 py-2 text-lg text-moon placeholder:text-mist/50 focus:border-moon focus:outline-none"
         />
         <span className="text-[12px] leading-[1.6] text-mist">
-          결제 대행사(페이앱)에 결제를 요청할 때만 쓰고, 여기에는 저장하지 않아.
+          결제 대행사(페이앱)에 결제를 요청할 때만 사용하며, 저장하지 않습니다.
         </span>
       </label>
 
@@ -155,7 +157,7 @@ export function PayBox({ payment, returned }: {
           className="mt-[3px] size-4 shrink-0 accent-[#efeae0]"
         />
         <span>
-          결제하면 바로 풀이를 쓰기 시작하고, 쓰기 시작한 뒤에는 환불되지 않는 것에 동의해.{' '}
+          결제하면 바로 풀이를 쓰기 시작하며, 쓰기 시작한 뒤에는 환불되지 않는 것에 동의합니다.{' '}
           <Link href="/refund" target="_blank" rel="noopener" className="text-brass underline underline-offset-4">
             환불 규정 보기
           </Link>
@@ -163,9 +165,22 @@ export function PayBox({ payment, returned }: {
       </label>
 
       <PrimaryButton type="button" onClick={() => void pay()} busy={busy}>
-        {busy ? '결제 창을 여는 중' : `${won(payment.price)} 결제하고 펼치기`}
+        {busy ? (
+          '결제 창을 여는 중입니다'
+        ) : (
+          <span className="flex items-baseline gap-2">
+            {discounted && (
+              <>
+                <span className="sr-only">정가</span>
+                <s className="text-[15px] tracking-normal opacity-60">{won(payment.listPrice!)}</s>
+                <span className="sr-only">할인가</span>
+              </>
+            )}
+            {won(payment.price)}에 사주 펼치기
+          </span>
+        )}
       </PrimaryButton>
-      <p className="m-0 text-center text-[13px] text-mist">결제가 끝나면 여덟 장을 쓰는 데 2~3분쯤 걸려.</p>
+      <p className="m-0 text-center text-[13px] text-mist">결제가 끝나면 여덟 장을 쓰는 데 2~3분쯤 걸립니다.</p>
 
       {error && (
         <p role="alert" className="m-0 text-center text-sm text-thread-soft">

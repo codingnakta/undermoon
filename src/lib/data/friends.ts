@@ -194,7 +194,7 @@ export async function createPreview(input: {
   // 여기서 처음으로 생년월일이나 별명을 받는 사람은 동의가 있어야 한다 (이미 한 번 잰 사람과 사주가 있는 사람은 그때 동의했다)
   const givesNewInfo = !mine.data && (!guestChart || !profile.data);
   if (givesNewInfo && input.consent !== true) {
-    return { ok: false, reason: 'consent', message: '약관과 개인정보 수집·이용에 동의해 줘.' };
+    return { ok: false, reason: 'consent', message: '약관과 개인정보 수집·이용에 동의해 주세요.' };
   }
   if (!guestChart) {
     // 한 번 넣은 생년월일은 바꾸지 못한다. 다시 재도 처음 넣은 날짜로 잰다 (사이와 별명만 다시 고를 수 있다)

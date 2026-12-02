@@ -12,7 +12,7 @@ export function DeleteAccount() {
   const [error, setError] = useState<string | null>(null);
 
   function remove() {
-    if (!confirmed) return setError('삭제하려면 확인 칸을 눌러 줘.');
+    if (!confirmed) return setError('삭제하려면 확인 칸을 눌러 주세요.');
     setError(null);
     startTransition(async () => {
       const result = await deleteAccountAction(true);
@@ -35,10 +35,10 @@ export function DeleteAccount() {
           }}
           className="mt-[3px] size-4 shrink-0 accent-[#efeae0]"
         />
-        <span>지우면 되돌릴 수 없고, 결제한 풀이도 다시 볼 수 없다는 걸 알고 있어.</span>
+        <span>삭제하면 되돌릴 수 없고, 결제한 풀이도 다시 볼 수 없다는 것을 확인했습니다.</span>
       </label>
       <SecondaryButton type="button" onClick={remove} busy={pending || leaving}>
-        {pending || leaving ? '지우는 중' : '계정 삭제'}
+        {pending || leaving ? '삭제하는 중입니다' : '계정 삭제'}
       </SecondaryButton>
       {error && (
         <p role="alert" className="m-0 text-center text-sm text-thread-soft">

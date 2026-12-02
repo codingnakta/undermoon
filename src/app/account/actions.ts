@@ -10,9 +10,9 @@ export type DeleteAccountResult = { ok: true } | { ok: false; message: string };
  * 결제 기록은 누구의 것인지만 지우고 남긴다 (거래 기록 보관). 저장된 초상 그림 파일도 지운다.
  */
 export async function deleteAccountAction(confirmed: boolean): Promise<DeleteAccountResult> {
-  if (confirmed !== true) return { ok: false, message: '삭제하려면 확인 칸을 눌러 줘.' };
+  if (confirmed !== true) return { ok: false, message: '삭제하려면 확인 칸을 눌러 주세요.' };
   const { supabase, user } = await getCurrentUser();
-  if (!user) return { ok: false, message: '로그인한 계정이 없어.' };
+  if (!user) return { ok: false, message: '로그인한 계정이 없습니다.' };
 
   try {
     const admin = getAdminSupabase();
@@ -22,16 +22,16 @@ export async function deleteAccountAction(confirmed: boolean): Promise<DeleteAcc
       const removed = await admin.storage.from('portraits').remove(files.data.map((file) => `${user.id}/${file.name}`));
       if (removed.error) {
         console.error(`[account] 초상 파일을 지우지 못함: ${removed.error.message}`);
-        return { ok: false, message: '지우다가 막혔어. 잠시 뒤에 다시 해 줘.' };
+        return { ok: false, message: '삭제하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.' };
       }
     }
     const deleted = await admin.auth.admin.deleteUser(user.id);
     if (deleted.error) {
       console.error(`[account] 계정을 지우지 못함: ${deleted.error.message}`);
-      return { ok: false, message: '지우다가 막혔어. 잠시 뒤에 다시 해 줘.' };
+      return { ok: false, message: '삭제하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.' };
     }
   } catch (error) {
-    if (error instanceof AdminNotConfiguredError) return { ok: false, message: '지금은 지울 수 없어. 잠시 뒤에 다시 와 줘.' };
+    if (error instanceof AdminNotConfiguredError) return { ok: false, message: '지금은 삭제할 수 없습니다. 잠시 뒤에 다시 시도해 주세요.' };
     throw error;
   }
 

@@ -32,7 +32,7 @@ const BIRTH_ERROR_MESSAGE: Record<string, string> = {
 export function validateStartForm(form: StartForm, now: number = Date.now()): ValidatedStartForm {
   // 동의 없이는 개인정보를 받지 않는다
   if (form?.consent !== true) {
-    return { ok: false, field: 'consent', message: '약관과 개인정보 수집·이용에 동의해 줘.' };
+    return { ok: false, field: 'consent', message: '약관과 개인정보 수집·이용에 동의해 주세요.' };
   }
   const nickname = String(form?.nickname ?? '').trim();
   if (nickname.length < 1 || nickname.length > NICKNAME_MAX_LENGTH) {
