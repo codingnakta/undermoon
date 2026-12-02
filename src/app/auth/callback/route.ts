@@ -1,18 +1,34 @@
 /**
  * 구글 로그인을 마치고 돌아오는 주소. 받은 코드를 로그인 상태(쿠키)로 바꾼다.
  */
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase/server';
 
 /** 돌아갈 곳은 사이트 안의 경로만 허용한다 */
-function safeNext(value: string | null): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//')) return '/report/preview';
+function safeNext(value: string | null): string | null {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null;
   return value;
+}
+
+/** 쿠키에 적어 둔 돌아갈 곳. 초대 링크의 궁합 맛보기 화면만 허용한다 */
+function nextFromCookie(value: string | undefined): string | null {
+  if (!value) return null;
+  let path: string;
+  try {
+    path = decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+  return /^\/invite\/[A-Za-z0-9_-]{16,64}\/result$/.test(path) ? path : null;
 }
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const next = safeNext(url.searchParams.get('next'));
+  const cookieStore = await cookies();
+  const next =
+    safeNext(url.searchParams.get('next')) ?? nextFromCookie(cookieStore.get('wolha_next')?.value) ?? '/report/preview';
+  cookieStore.delete('wolha_next');
   const code = url.searchParams.get('code');
   const errorCode = url.searchParams.get('error_code') ?? url.searchParams.get('error');
 

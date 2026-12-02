@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
+import { APP_NAME, APP_NAME_HANJA } from '@/config/app';
 import { ASSETS, type WolhaFace } from '@/lib/assets';
 
 /** 창살 무늬 띠 + 장 제목 */
@@ -25,6 +26,30 @@ export function PrimaryLink(props: ComponentProps<typeof Link>) {
 
 export function PrimaryButton(props: ComponentProps<'button'>) {
   return <button {...props} className={primaryClass} />;
+}
+
+const secondaryClass =
+  'flex h-12 w-full cursor-pointer items-center justify-center rounded-full border border-brass bg-transparent font-display text-[17px] tracking-[1px] text-moon no-underline transition-colors hover:border-moon disabled:cursor-not-allowed disabled:opacity-50';
+
+/** 덜 중요한 갈림길: 테두리만 있는 버튼 */
+export function SecondaryLink(props: ComponentProps<typeof Link>) {
+  return <Link {...props} className={secondaryClass} />;
+}
+
+export function SecondaryButton(props: ComponentProps<'button'>) {
+  return <button {...props} className={secondaryClass} />;
+}
+
+/** 화면 맨 위의 서비스 이름 줄 */
+export function TopBar({ right }: { right?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between text-[13px] text-mist">
+      <Link href="/" className="text-mist no-underline hover:text-moon">
+        {APP_NAME}
+      </Link>
+      {right ?? <span className="tracking-[3px]">{APP_NAME_HANJA}</span>}
+    </div>
+  );
 }
 
 /** 원 안에서 얼굴을 얼마나 키울지, 어디를 중심으로 키울지 (표정 컷 5종 공통) */

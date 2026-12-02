@@ -8,7 +8,7 @@ import type { PortraitResponse } from '@/app/api/report/portrait/route';
 import { DaeunTimeline, ElementDonut, LuckyBlock, MonthFlow } from '@/components/charts';
 import { PillarScrolls } from '@/components/PillarScrolls';
 import { Headline, LetterPaper, Paragraphs, PortraitFrame, WritingLines } from '@/components/report-parts';
-import { ChapterHeading, PrimaryButton, WolhaLine } from '@/components/ui';
+import { ChapterHeading, PrimaryButton, SecondaryLink, WolhaLine } from '@/components/ui';
 import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
 import { Summary } from './Summary';
 import type { MyReport } from '@/lib/data/report';
@@ -212,7 +212,7 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
   };
 
   /** 초상이 걸리는 장: 대사 → 한 줄 → 앞 문단 → 초상 → 뒤 문단 */
-  const withPortrait = (no: number, kind: PortraitKind, splitAt: number) => {
+  const withPortrait = (no: number, kind: PortraitKind, splitAt: number, after?: React.ReactNode) => {
     const def = CHAPTERS[no]!;
     const c = chapters[no];
     const view = report.portraits?.[kind];
@@ -237,6 +237,7 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
             <Paragraphs items={c.paragraphs.slice(0, splitAt)} />
             {frame}
             <Paragraphs items={c.paragraphs.slice(splitAt)} />
+            {after}
           </>
         ) : (
           <>
@@ -327,7 +328,19 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
       )}
       {standard(3, undefined, (c) => <Keywords items={c.keywords} />)}
       {withPortrait(4, 'lover', 3)}
-      {withPortrait(5, 'friend', 2)}
+      {withPortrait(
+        5,
+        'friend',
+        2,
+        <div className="flex flex-col gap-3 border-y border-moon/15 py-5">
+          <p className="m-0 text-center text-[15px] leading-[1.7] text-moon">
+            곁에 있는 그 사람과는 실이 몇 가닥일까.
+            <br />
+            <span className="text-[13px] text-mist">링크를 보내면 상대는 가입 없이 둘의 점수를 볼 수 있어.</span>
+          </p>
+          <SecondaryLink href="/friends">붉은 실 보내기</SecondaryLink>
+        </div>,
+      )}
       {standard(6, <DaeunTimeline daeun={detail.daeun} />)}
       {standard(7, <MonthFlow yearly={detail.yearly} />)}
 
@@ -389,6 +402,9 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
 
       <div className="flex flex-col gap-3">
         <div className="changsal" aria-hidden="true" />
+        <div className="mt-3">
+          <SecondaryLink href="/friends">내 사람들 보기</SecondaryLink>
+        </div>
         <button
           type="button"
           onClick={() => void leave()}

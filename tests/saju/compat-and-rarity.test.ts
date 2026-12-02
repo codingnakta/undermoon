@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { calculateCompatibility, calculateSaju, COMPAT_RULES, strandsOf } from '@/lib/saju';
+import {
+  calculateCompatibility, calculateFriendCompatibility, calculateSaju, compatProfile, COMPAT_RULES, strandsOf,
+} from '@/lib/saju';
 import { branchRelations, stemRelations } from '@/lib/saju/relations';
 import { rarityOf, RARITY_GRADE_CUTS } from '@/lib/saju/rarity';
 import table from '@/lib/saju/rarity-table.json';
@@ -201,5 +203,46 @@ describe('희귀도', () => {
   it('사주 결과에 희귀도가 들어간다', () => {
     const c = calculateSaju({ year: 2000, month: 1, day: 1, hour: 12, minute: 0, calendar: 'solar', gender: 'male' });
     expect(c.rarity).toEqual(rarityOf([1, 3, 3, 0, 1]));
+  });
+});
+
+describe('서비스에서 쓰는 궁합 (시주를 빼고 본다)', () => {
+  const make = (year: number, month: number, day: number, hour: number | null) =>
+    calculateSaju({ year, month, day, hour, minute: 0, calendar: 'solar', gender: 'female' });
+
+  it('태어난 시간을 알든 모르든 같은 두 사람은 같은 점수다', () => {
+    const rnd = seededRandom(606);
+    let compared = 0;
+    for (let i = 0; i < 300; i++) {
+      const [y1, m1, d1] = [1975 + Math.floor(rnd() * 30), 1 + Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 28)];
+      const [y2, m2, d2] = [1975 + Math.floor(rnd() * 30), 1 + Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 28)];
+      // 낮 시간대: 날이 바뀌는 시점과 멀어서 일주가 시간 모름과 같다
+      const [a, aNoHour, b, bNoHour] = [make(y1, m1, d1, 10), make(y1, m1, d1, null), make(y2, m2, d2, 15), make(y2, m2, d2, null)];
+      // 절기가 드는 날은 시간에 따라 월주가 달라질 수 있다. 그런 날은 "같은 사주"가 아니므로 건너뛴다
+      const three = (c: SajuChart) => [c.pillars.year, c.pillars.month, c.pillars.day].map((x) => x.hanja).join(' ');
+      if (three(a) !== three(aNoHour) || three(b) !== three(bNoHour)) continue;
+      const withHours = calculateFriendCompatibility(a, b);
+      expect(calculateFriendCompatibility(aNoHour, b).score).toBe(withHours.score);
+      expect(calculateFriendCompatibility(aNoHour, bNoHour).score).toBe(withHours.score);
+      expect(calculateFriendCompatibility(aNoHour, bNoHour).highlights).toEqual(withHours.highlights);
+      compared++;
+    }
+    expect(compared).toBeGreaterThan(270);
+  });
+
+  it('시지는 비교하지 않고, 순서를 바꿔도 같다', () => {
+    const a = make(1995, 3, 14, 8);
+    const b = make(1993, 11, 2, 21);
+    const ab = calculateFriendCompatibility(a, b);
+    expect(ab.branches.map((x) => x.position)).toEqual(['year', 'month', 'day']);
+    expect(calculateFriendCompatibility(b, a).score).toBe(ab.score);
+    expect(ab.score).toBeGreaterThanOrEqual(50);
+    expect(ab.score).toBeLessThanOrEqual(99);
+  });
+
+  it('시주를 뺀 모습은 여섯 글자로 오행을 다시 센다', () => {
+    const p = compatProfile(make(2000, 1, 1, 12));
+    expect(p.pillars.hour).toBeNull();
+    expect(p.elements.total).toBe(6);
   });
 });

@@ -64,7 +64,7 @@ export function calculateSaju(input: BirthInput, overrides: Partial<SajuConfig> 
   };
 }
 
-export { calculateCompatibility, COMPAT_RULES, strandsOf } from './compat';
+export { calculateCompatibility, calculateFriendCompatibility, compatProfile, COMPAT_RULES, strandsOf } from './compat';
 export { currentDaeun } from './fortune';
 export { DEFAULT_SAJU_CONFIG } from './config';
 export { SajuInputError } from './lunar';

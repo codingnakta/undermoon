@@ -7,6 +7,7 @@
  * - 산식의 값은 모두 COMPAT_RULES에 모여 있고 docs/saju-engine.md에 설명한다.
  */
 import { ELEMENTS, ELEMENT_KO, ENGINE_VERSION } from './constants';
+import { analyzeElements, analyzeStrength } from './analysis';
 import { branchRelations, stemRelations } from './relations';
 import type {
   BranchRelationType, CompatBranchRelation, CompatResult, Element, PillarKey, SajuChart, StemRelationType,
@@ -32,7 +33,30 @@ export const COMPAT_RULES = {
   max: 99,
 } as const;
 
-type ChartForCompat = Pick<SajuChart, 'pillars' | 'elements' | 'strength'>;
+export type ChartForCompat = Pick<SajuChart, 'pillars' | 'elements' | 'strength'>;
+
+/**
+ * 궁합용으로 시주를 뺀 모습. 연·월·일주만 남기고 오행 분포와 신강신약을 다시 낸다.
+ *
+ * 초대받은 사람은 생년월일만 넣고 맛보기를 보기 때문에, 궁합은 언제나 두 사람의
+ * 연·월·일 여섯 글자로 본다. 그래야 시간을 아는 사람과 모르는 사람이 섞여도 기준이 같다.
+ */
+export function compatProfile(chart: Pick<SajuChart, 'pillars'>): ChartForCompat {
+  const raw = (p: { stem: { index: number }; branch: { index: number } }) => ({ stem: p.stem.index, branch: p.branch.index });
+  const set = { year: raw(chart.pillars.year), month: raw(chart.pillars.month), day: raw(chart.pillars.day), hour: null };
+  return {
+    pillars: { ...chart.pillars, hour: null },
+    elements: analyzeElements(set),
+    strength: analyzeStrength(set),
+  };
+}
+
+/** 서비스에서 쓰는 궁합: 두 사람 모두 시주를 빼고 본다 */
+export function calculateFriendCompatibility(
+  a: Pick<SajuChart, 'pillars'>, b: Pick<SajuChart, 'pillars'>,
+): CompatResult {
+  return calculateCompatibility(compatProfile(a), compatProfile(b));
+}
 
 export function strandsOf(score: number): CompatResult['strands'] {
   if (score >= 90) return 5;

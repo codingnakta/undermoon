@@ -10,10 +10,13 @@ import type { CorePillars, RawPillar } from './pillars';
 import { branchRelations, stemRelations } from './relations';
 import type { Element, PillarKey, SajuChart, StrengthLevel, TenGod } from './types';
 
+/** 분석에 필요한 것은 네 기둥의 글자뿐이다 */
+export type PillarSet = Pick<CorePillars, 'year' | 'month' | 'day' | 'hour'>;
+
 const zeroElements = (): Record<Element, number> =>
   ({ wood: 0, fire: 0, earth: 0, metal: 0, water: 0 });
 
-function listPillars(core: CorePillars): Array<[PillarKey, RawPillar]> {
+function listPillars(core: PillarSet): Array<[PillarKey, RawPillar]> {
   const list: Array<[PillarKey, RawPillar]> = [
     ['year', core.year], ['month', core.month], ['day', core.day],
   ];
@@ -32,7 +35,7 @@ export function elementVector(core: Pick<CorePillars, 'year' | 'month' | 'day' |
   return v;
 }
 
-export function analyzeElements(core: CorePillars): SajuChart['elements'] {
+export function analyzeElements(core: PillarSet): SajuChart['elements'] {
   const v = elementVector(core);
   const total = v.reduce((a, b) => a + b, 0);
   const counts = zeroElements();
@@ -88,7 +91,7 @@ export function strengthLevelOf(score: number): StrengthLevel {
   return 'very-strong';
 }
 
-export function analyzeStrength(core: CorePillars): SajuChart['strength'] {
+export function analyzeStrength(core: PillarSet): SajuChart['strength'] {
   const dayEl = STEMS[core.day.stem]!.element;
   const helps = (e: Element) => e === dayEl || generates(e, dayEl);
   const slots: Array<[number, Element]> = [

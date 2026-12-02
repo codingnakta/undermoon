@@ -6,6 +6,7 @@
  */
 import Image from 'next/image';
 import { ChapterHeading } from '@/components/ui';
+import { ZoomableImage } from '@/components/ZoomableImage';
 import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
 import type { MyReport } from '@/lib/data/report';
 import type { PortraitKind } from '@/lib/portrait/spec';
@@ -37,10 +38,10 @@ function Row({ label, children, portrait }: {
       </div>
       {portrait?.url && (
         <div className="w-[76px] shrink-0 border border-ink/25 bg-moon-bright p-1">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <ZoomableImage
             src={portrait.url}
             alt={`${portrait.title}: ${portrait.nature}의 분위기를 그린 가상의 인물`}
+            caption={`${portrait.title} · ${portrait.nature}`}
             className="block aspect-[2/3] w-full object-cover"
           />
         </div>

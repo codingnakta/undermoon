@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { ASSETS } from '@/lib/assets';
+import { ZoomableImage } from './ZoomableImage';
 
 /** 글이 오기 전에 자리를 잡아 두는 줄 */
 export function WritingLines({ label }: { label: string }) {
@@ -48,8 +49,12 @@ export function PortraitFrame({ title, nature, url, status, onRetry }: {
       <div className="w-full border border-brass/70 p-2">
         <div className="relative flex aspect-[2/3] w-full items-center justify-center overflow-hidden bg-ground-deep">
           {url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={url} alt={`${title}: ${nature}의 분위기를 그린 가상의 인물`} className="rise size-full object-cover" />
+            <ZoomableImage
+              src={url}
+              alt={`${title}: ${nature}의 분위기를 그린 가상의 인물`}
+              caption={`${title} · ${nature}`}
+              className="rise size-full object-cover"
+            />
           ) : status === 'drawing' ? (
             <div className="flex w-[70%] flex-col items-center gap-3" role="status" aria-live="polite">
               <p className="m-0 text-sm text-brass">월하가 얼굴을 그리는 중</p>

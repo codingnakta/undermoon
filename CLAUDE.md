@@ -10,6 +10,7 @@
 - `docs/report-generation.md` — 풀이문 생성 구조, 표현 규칙 검사, 모델별 실측 비용.
 - `docs/data-and-access.md` — 계정, 테이블, 접근 규칙과 검증 결과.
 - `docs/portraits-and-lucky.md` — 인연의 초상(그림 생성), 행운의 색과 물건, 갈무리(요약). 기획서 밖에서 추가된 기능.
+- 초대·궁합 맛보기·친구 연결의 흐름과 누가 무엇을 보는지는 `docs/data-and-access.md`의 6단계 절.
 
 ## 지켜야 할 것
 - 사주 계산은 전부 `src/lib/saju/`의 코드로 한다. LLM에게 계산을 시키지 않는다.
@@ -20,11 +21,14 @@
 - API 키 같은 비밀값은 저장소에 넣지 않는다.
 - 화면에서는 "리포트" 대신 "풀이"라고 쓴다. 요약 장은 "갈무리"다.
 - 초상의 그림 지시에는 사용자가 쓴 글을 넣지 않는다. 사주에서 뽑은 값만 쓴다.
+- 친구에게 내려 주는 것은 별명, 일간, 점수·가닥 수·한 줄 평뿐이다. 궁합 계산 결과 전체(글자와 지지 관계)를 당사자가 읽는 칸에 저장하지 않는다.
+- 서비스의 궁합은 `calculateFriendCompatibility`(시주 제외)로 잰다.
 
 ## 명령
 - `npm run dev` — 개발 서버
 - `npm run build` — 빌드
 - `ENABLE_DEV_PAGES=1 npm run dev` 후 `/dev/report` — 견본 글로 전체 리포트 화면 보기 (`?upto=3`이면 쓰는 중 모습)
+- 같은 방식으로 `/dev/friends?view=friends|invite|result` — 친구 목록, 초대 링크, 궁합 맛보기 화면 보기 (`&state=guest|needs-login|can-connect|connected`)
 - `npm test` — 테스트
 - `npm run typecheck` — 타입 검사
 - `npm run rarity:build` — 희귀도 빈도표 다시 만들기
@@ -41,7 +45,8 @@
 - 추가 기능(기획서 밖): 인연의 초상 두 장, 행운의 색과 물건, 갈무리, 분량 늘린 지시문. 코드 완료
 - **실제 모델로 확인하지 못한 것**: 2~9장 글 생성, 초상 그림 생성. 이 작업 환경에 쓸 수 있는 키가 없었다. 배포 환경에서 처음 돌아간다
 - **받지 못한 것**: 행운의 물건 그림 10장(`public/assets/lucky/`). 받으면 잘라 넣고 `LUCKY_ITEM_IMAGES_READY`를 켠다
-- 6단계 초대, 친구, 궁합 맛보기: 시작 전
+- 6단계 초대, 친구, 궁합 맛보기: 코드 완료. 테이블과 접근 규칙을 적용하고 검증함 (`/friends`, `/invite/[token]`, `/invite/[token]/result`). 링크 만들기부터 잇기까지의 실제 흐름은 배포 환경에서 처음 돌아간다
+- 7단계 궁합 리포트: 시작 전
 
 ## 구조
 - `src/config/app.ts` — 서비스 설정값(이름, 가격, 기간)
@@ -51,8 +56,9 @@
 - `src/lib/image/` — 그림 생성 호출부 (교체 가능)
 - `src/lib/portrait/` — 초상에 누구를 그릴지 사주에서 정하는 규칙
 - `src/lib/lucky.ts` — 행운의 색과 물건
+- `src/lib/compat/` — 궁합 맛보기의 한 줄 평 (정해진 문장, 모델을 부르지 않는다)
 - `src/lib/supabase/` — 브라우저용, 사용자 권한 서버용, 서버 전용(비밀 키) 클라이언트
-- `src/lib/data/` — 사주와 리포트를 읽고 쓰는 곳
+- `src/lib/data/` — 사주와 리포트, 초대와 친구 관계를 읽고 쓰는 곳
 - `supabase/migrations/` — 테이블과 접근 규칙 (프로젝트에 적용된 상태와 같게 유지)
 - `src/lib/assets.ts` — 그림 경로
 - `src/app/` — 화면. `actions.ts`는 서버에서 입력을 검증하고 사주를 계산한다

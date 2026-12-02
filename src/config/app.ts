@@ -14,6 +14,12 @@ export const REPORT_PRICE = 0;
 /** 초대 링크 유효 기간(일) */
 export const INVITE_TTL_DAYS = 3;
 
+/**
+ * 초대 링크 하나로 궁합 맛보기를 볼 수 있는 사람 수.
+ * 생년월일을 바꿔 가며 점수를 여러 번 받아 보낸 사람의 사주를 거꾸로 짐작하는 것을 막는다.
+ */
+export const INVITE_MAX_GUESTS = 20;
+
 /** 가입하지 않은 익명 계정 보관 기간(일) */
 export const ANON_RETENTION_DAYS = 7;
 

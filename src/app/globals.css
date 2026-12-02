@@ -119,3 +119,11 @@ body {
   background-size: 100% auto;
   background-repeat: repeat-y;
 }
+
+/* 크게 보기: 뒤를 어둡게 덮는다 */
+.zoom-dialog::backdrop {
+  background: rgb(10 13 18 / 0.92);
+}
+.zoom-dialog[open] {
+  display: block;
+}

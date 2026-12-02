@@ -7,8 +7,10 @@ import type { ChapterResponse } from '@/app/api/report/chapter/route';
 import type { UnlockResponse } from '@/app/api/report/unlock/route';
 import { PillarScrolls } from '@/components/PillarScrolls';
 import { Headline, Paragraphs, WritingLines } from '@/components/report-parts';
+import { PendingInvites } from '@/components/thread';
 import { ChapterHeading, PrimaryButton, WolhaLine } from '@/components/ui';
 import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
+import type { PersonCard } from '@/lib/data/friends';
 import type { MyReport } from '@/lib/data/report';
 import { CHAPTERS, FREE_CHAPTER_NOS } from '@/lib/report/chapters';
 import type { ChapterContent } from '@/lib/report/schema';
@@ -21,7 +23,12 @@ type Chapters = Record<number, ChapterContent>;
 const linkClass =
   'cursor-pointer border-0 bg-transparent p-0 text-center font-[inherit] text-[15px] text-brass underline underline-offset-4';
 
-export function PreviewView({ report, loginResult }: { report: MyReport; loginResult: 'exists' | 'failed' | null }) {
+export function PreviewView({ report, loginResult, pendingInvites = [] }: {
+  report: MyReport;
+  loginResult: 'exists' | 'failed' | null;
+  /** 맛보기는 봤지만 아직 잇지 않은 초대 */
+  pendingInvites?: Array<{ token: string; sender: PersonCard }>;
+}) {
   const router = useRouter();
   const [chapters, setChapters] = useState<Chapters>(report.chapters);
   const [writing, setWriting] = useState<number | null>(null);
@@ -128,6 +135,8 @@ export function PreviewView({ report, loginResult }: { report: MyReport; loginRe
 
   return (
     <main className="flex flex-col gap-8 px-6 pb-10 pt-7">
+      <PendingInvites items={pendingInvites} />
+
       <ChapterHeading mark="서 序" title="프롤로그" />
 
       {prologue ? (
