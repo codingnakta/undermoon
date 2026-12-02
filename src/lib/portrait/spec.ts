@@ -83,7 +83,14 @@ const HAIR: Record<PortraitGender, string[]> = {
   ],
 };
 
-const AGES = ['late twenties', 'early thirties'];
+/**
+ * 나이대. 남자든 여자든 20대 중반~30대 초반으로만 그린다 (사용자 결정, 2026-12-02).
+ * 전에는 "late twenties / early thirties"만 적었는데 주름이 있는 얼굴이 나온 적이 있어서,
+ * 지시문에 젊은 얼굴이라는 것을 따로 못박는다 (YOUTHFUL).
+ */
+const AGES = ['mid-twenties', 'late twenties', 'early thirties'];
+const YOUTHFUL =
+  'They look youthful, between 25 and 32 years old: smooth healthy skin, no wrinkles, no age lines, no gray hair, and they do not look middle-aged.';
 
 const MOOD: Record<PortraitKind, string> = {
   lover: 'Looking toward the camera with a soft, affectionate half-smile. Intimate, cinematic mood',
@@ -180,7 +187,8 @@ export function buildPortraitPrompt(spec: PortraitSpec): string {
     `Hair: ${spec.hair}. Wearing ${spec.outfit}.`,
     `Setting: ${spec.setting}.`,
     `${MOOD[spec.kind]}.`,
-    'Upper body, three-quarter view, natural skin texture, soft natural light, shallow depth of field, 85mm lens.',
+    YOUTHFUL,
+    'Upper body, three-quarter view, fresh natural skin, soft natural light, shallow depth of field, 85mm lens.',
     'The person is clearly an adult, fully clothed in everyday modern clothing.',
     'This is an invented person who does not resemble any real individual or celebrity.',
     'No text, no watermark, no logo, no border.',

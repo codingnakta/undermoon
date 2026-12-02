@@ -106,4 +106,17 @@ describe('행운의 색과 물건', () => {
     }
     expect(keys.size).toBe(10);
   });
+  it('남자든 여자든 20대 중반~30대 초반의 젊은 얼굴로 그리라고 적는다', () => {
+    for (const preferred of ['male', 'female'] as const) {
+      const p = pickPortraits(sample, preferred);
+      for (const spec of [p.lover, p.friend]) {
+        const prompt = buildPortraitPrompt(spec);
+        expect(prompt).toMatch(/in their (mid-twenties|late twenties|early thirties)/);
+        expect(prompt).toContain('between 25 and 32 years old');
+        expect(prompt).toContain('no wrinkles');
+        // 성인이라는 안전 문구는 그대로 있다
+        expect(prompt).toContain('clearly an adult');
+      }
+    }
+  });
 });
