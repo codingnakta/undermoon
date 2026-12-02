@@ -127,3 +127,40 @@ body {
 .zoom-dialog[open] {
   display: block;
 }
+
+/* 누른 뒤 기다리는 동안 도는 표시. 글자색을 따라간다 */
+.spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: spinner-blink 1.2s ease-in-out infinite;
+}
+@keyframes spinner-blink {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spinner-turn 0.8s linear infinite;
+  }
+  @keyframes spinner-turn {
+    to { transform: rotate(360deg); }
+  }
+  /* 대기 화면의 달: 천천히 밝아졌다 어두워진다 */
+  .moon-wait {
+    animation: moon-wait 2s ease-in-out infinite;
+  }
+  @keyframes moon-wait {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+}
+/* 넘어가는 중인 링크는 다시 누를 수 없게 하고 조금 흐리게 둔다 */
+a:has(.spinner.is-pending) {
+  pointer-events: none;
+  opacity: 0.7;
+}

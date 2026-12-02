@@ -86,7 +86,7 @@ export function InviteBox({ initial, dayMasterLabel }: { initial: InviteLink | n
         </>
       ) : (
         <>
-          <PrimaryButton type="button" onClick={create} disabled={pending}>
+          <PrimaryButton type="button" onClick={create} busy={pending}>
             {pending ? '실을 꺼내는 중' : '보낼 실 꺼내기'}
           </PrimaryButton>
           <p className="m-0 text-center text-[13px] text-mist">링크는 {INVITE_TTL_DAYS}일 동안 살아 있어.</p>

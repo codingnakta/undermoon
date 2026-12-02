@@ -39,9 +39,6 @@ export const LUCKY: Record<Element, { colors: [LuckyColor, LuckyColor]; items: [
   },
 };
 
-/** 물건 그림(public/assets/lucky/)이 준비됐는지. 준비되기 전에는 이름만 보여 준다 */
-export const LUCKY_ITEM_IMAGES_READY = false;
-
 export interface LuckyPick {
   element: Element;
   colors: [LuckyColor, LuckyColor];

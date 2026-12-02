@@ -17,6 +17,7 @@ const choiceClass =
 export function InviteForm({ token, needsBirth, senderName }: { token: string; needsBirth: boolean; senderName: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [calendar, setCalendar] = useState<'solar' | 'lunar'>('solar');
   const [isLeapMonth, setIsLeapMonth] = useState(false);
@@ -42,6 +43,7 @@ export function InviteForm({ token, needsBirth, senderName }: { token: string; n
           : null,
       });
       if (!result.ok) return setError(result.message);
+      setLeaving(true);
       router.push(`/invite/${token}/result`);
     });
   }
@@ -98,8 +100,8 @@ export function InviteForm({ token, needsBirth, senderName }: { token: string; n
       </fieldset>
 
       <div className="flex flex-col gap-3">
-        <PrimaryButton type="submit" disabled={pending}>
-          {pending ? '실을 재는 중' : '우리 사이 실 보기'}
+        <PrimaryButton type="submit" busy={pending || leaving}>
+          {pending || leaving ? '실을 재는 중' : '우리 사이 실 보기'}
         </PrimaryButton>
         {error && (
           <p role="alert" className="m-0 text-center text-sm text-thread-soft">

@@ -62,6 +62,8 @@ function NumberBox({ id, label, value, onChange, placeholder, maxLength, disable
 export function StartForm() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  // 글자를 뽑은 뒤 다음 화면이 뜰 때까지도 버튼을 잠가 둔다
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<ErrorState>(null);
 
   const [nickname, setNickname] = useState('');
@@ -117,6 +119,7 @@ export function StartForm() {
         setError(result);
         return;
       }
+      setLeaving(true);
       router.push('/report/preview');
     });
   }
@@ -220,8 +223,8 @@ export function StartForm() {
       </Field>
 
       <div className="flex flex-col gap-3">
-        <PrimaryButton type="submit" disabled={pending}>
-          {pending ? '글자를 뽑는 중' : '여덟 글자 펼치기'}
+        <PrimaryButton type="submit" busy={pending || leaving}>
+          {pending || leaving ? '글자를 뽑는 중' : '여덟 글자 펼치기'}
         </PrimaryButton>
         {error && (
           <p role="alert" className="m-0 text-center text-sm text-thread-soft">

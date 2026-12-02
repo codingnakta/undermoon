@@ -15,10 +15,15 @@ What happens per group
   ohaeng/  emblm.png (5 circles in a row) cut into 5 icons.
   letter/seal.png   seal-original.webp with the outer-margin specks removed
            and cropped tight.
+  lucky/   lucky10.png (5x2 sheet of lucky objects) cut into 10 pictures,
+           same treatment as ilgan/.
+
+Build a single group with e.g.  --only lucky
 """
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -47,6 +52,14 @@ ILGAN = [
     "gi-to", "gyeong-geum", "sin-geum", "im-su", "gye-su",
 ]
 ILGAN_GRID = (5, 2)  # columns, rows
+# lucky10.png, row-major. Top row: orchid pot, lantern, moon jar, brass bell,
+# inkstone. Bottom row: comb, lucky pouch, buncheong cup, silver hairpin,
+# gourd dipper.  The names match LUCKY in src/lib/lucky.ts.
+LUCKY = [
+    "mok-1", "hwa-1", "to-1", "geum-1", "su-1",
+    "mok-2", "hwa-2", "to-2", "geum-2", "su-2",
+]
+LUCKY_GRID = (5, 2)
 # emblm.png, left->right
 OHAENG = ["mok", "hwa", "to", "geum", "su"]
 FRAMES = {"card1.png": "share-solo.png", "card2.png": "share-pair.png"}
@@ -322,9 +335,18 @@ def build_frames() -> None:
 
 
 def build_ilgan() -> None:
-    img = load_rgba(SRC / "korean10.png")
+    build_sheet("korean10.png", ILGAN, ILGAN_GRID, "ilgan")
+
+
+def build_lucky() -> None:
+    build_sheet("lucky10.png", LUCKY, LUCKY_GRID, "lucky")
+
+
+def build_sheet(source: str, names: list[str], grid: tuple[int, int], group: str) -> None:
+    """Cut a cols x rows sheet of cut-outs into one square picture each."""
+    img = load_rgba(SRC / source)
     h, w = img.shape[:2]
-    cols, rows = ILGAN_GRID
+    cols, rows = grid
     lab, ids = solid_components(img[..., 3])
     owner = owner_map(lab)
     # group components per grid cell by centroid (raindrops / bubbles are
@@ -333,16 +355,16 @@ def build_ilgan() -> None:
     for i, (cy, cx) in zip(ids, ndi.center_of_mass(lab > 0, lab, ids)):
         cells[int(cy * rows / h) * cols + int(cx * cols / w)].append(i)
     inner = round(ILGAN_CANVAS * (1 - 2 * ILGAN_PAD))
-    for n, name in enumerate(ILGAN):
-        assert cells[n], f"no emblem found in grid cell {n} ({name})"
+    for n, name in enumerate(names):
+        assert cells[n], f"no picture found in grid cell {n} ({name})"
         piece = cut_piece(img, lab, owner, cells[n], ILGAN_KEEP_RADIUS,
                           ILGAN_LEVELS, ILGAN_ERODE)
         ph, pw = piece.shape[:2]
         s = inner / max(pw, ph)
         size = (max(1, round(pw * s)), max(1, round(ph * s)))
         save_png(center_on_canvas(resize_rgba(piece, size), ILGAN_CANVAS),
-                 OUT / "ilgan" / f"{name}.png")
-        print(f"ilgan/{name:14s} pieces={len(cells[n])} src={pw}x{ph} "
+                 OUT / group / f"{name}.png")
+        print(f"{group}/{name:14s} pieces={len(cells[n])} src={pw}x{ph} "
               f"scale={s:.2f} -> {ILGAN_CANVAS}x{ILGAN_CANVAS}")
 
 
@@ -410,13 +432,18 @@ def build_letter_slices() -> None:
         print(f"letter/{name}.png  {part.size[0]}x{part.size[1]}")
 
 
+GROUPS = {
+    "wolha": copy_originals, "frame": build_frames, "ilgan": build_ilgan,
+    "ohaeng": build_ohaeng, "seal": build_seal, "letter": build_letter_slices,
+    "lucky": build_lucky,
+}
+
+
 def main() -> None:
-    copy_originals()
-    build_frames()
-    build_ilgan()
-    build_ohaeng()
-    build_seal()
-    build_letter_slices()
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
+    for name, build in GROUPS.items():
+        if only in (None, name):
+            build()
 
 
 if __name__ == "__main__":

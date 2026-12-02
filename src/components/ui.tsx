@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import { APP_NAME, APP_NAME_HANJA } from '@/config/app';
 import { ASSETS, type WolhaFace } from '@/lib/assets';
+import { LinkPending } from './pending';
 
 /** 창살 무늬 띠 + 장 제목 */
 export function ChapterHeading({ mark, title }: { mark: string; title: string }) {
@@ -18,34 +19,60 @@ export function ChapterHeading({ mark, title }: { mark: string; title: string })
 }
 
 const primaryClass =
-  'flex h-14 w-full items-center justify-center rounded-full bg-moon font-display text-[19px] tracking-[2px] text-ground no-underline transition-colors hover:bg-moon-bright disabled:cursor-not-allowed disabled:opacity-50';
+  'relative flex h-14 w-full items-center justify-center rounded-full bg-moon font-display text-[19px] tracking-[2px] text-ground no-underline transition-colors hover:bg-moon-bright disabled:cursor-not-allowed disabled:opacity-50';
 
-export function PrimaryLink(props: ComponentProps<typeof Link>) {
-  return <Link {...props} className={primaryClass} />;
+/**
+ * 버튼의 busy: 누른 뒤 일이 끝나거나 다음 화면이 뜰 때까지 true로 둔다.
+ * 도는 표시가 붙고, 그동안 다시 누를 수 없다.
+ */
+type ButtonProps = ComponentProps<'button'> & { busy?: boolean };
+
+function Button({ busy, disabled, children, className, ...props }: ButtonProps) {
+  return (
+    <button {...props} disabled={disabled || busy} aria-busy={busy || undefined} className={className}>
+      {children}
+      {busy && <span aria-hidden="true" className="spinner absolute right-5" />}
+    </button>
+  );
 }
 
-export function PrimaryButton(props: ComponentProps<'button'>) {
-  return <button {...props} className={primaryClass} />;
+export function PrimaryLink({ children, ...props }: ComponentProps<typeof Link>) {
+  return (
+    <Link {...props} className={primaryClass}>
+      {children}
+      <LinkPending />
+    </Link>
+  );
+}
+
+export function PrimaryButton(props: ButtonProps) {
+  return <Button {...props} className={primaryClass} />;
 }
 
 const secondaryClass =
-  'flex h-12 w-full cursor-pointer items-center justify-center rounded-full border border-brass bg-transparent font-display text-[17px] tracking-[1px] text-moon no-underline transition-colors hover:border-moon disabled:cursor-not-allowed disabled:opacity-50';
+  'relative flex h-12 w-full cursor-pointer items-center justify-center rounded-full border border-brass bg-transparent font-display text-[17px] tracking-[1px] text-moon no-underline transition-colors hover:border-moon disabled:cursor-not-allowed disabled:opacity-50';
 
 /** 덜 중요한 갈림길: 테두리만 있는 버튼 */
-export function SecondaryLink(props: ComponentProps<typeof Link>) {
-  return <Link {...props} className={secondaryClass} />;
+export function SecondaryLink({ children, ...props }: ComponentProps<typeof Link>) {
+  return (
+    <Link {...props} className={secondaryClass}>
+      {children}
+      <LinkPending />
+    </Link>
+  );
 }
 
-export function SecondaryButton(props: ComponentProps<'button'>) {
-  return <button {...props} className={secondaryClass} />;
+export function SecondaryButton(props: ButtonProps) {
+  return <Button {...props} className={secondaryClass} />;
 }
 
 /** 화면 맨 위의 서비스 이름 줄 */
 export function TopBar({ right }: { right?: ReactNode }) {
   return (
     <div className="flex items-center justify-between text-[13px] text-mist">
-      <Link href="/" className="text-mist no-underline hover:text-moon">
+      <Link href="/" className="inline-flex items-center gap-2 text-mist no-underline hover:text-moon">
         {APP_NAME}
+        <LinkPending className="!size-3 !border" />
       </Link>
       {right ?? <span className="tracking-[3px]">{APP_NAME_HANJA}</span>}
     </div>

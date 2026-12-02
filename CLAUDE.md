@@ -21,6 +21,7 @@
 - API 키 같은 비밀값은 저장소에 넣지 않는다.
 - 화면에서는 "리포트" 대신 "풀이"라고 쓴다. 요약 장은 "갈무리"다.
 - 초상의 그림 지시에는 사용자가 쓴 글을 넣지 않는다. 사주에서 뽑은 값만 쓴다.
+- 누르면 화면이 넘어가거나 서버를 다녀오는 버튼은 `busy`를 준다(도는 표시 + 다시 못 누름). 넘어가는 동안의 대기 화면은 `src/app/loading.tsx`.
 - 친구에게 내려 주는 것은 별명, 일간, 점수·가닥 수·한 줄 평뿐이다. 궁합 계산 결과 전체(글자와 지지 관계)를 당사자가 읽는 칸에 저장하지 않는다.
 - 서비스의 궁합은 `calculateFriendCompatibility`(시주 제외)로 잰다.
 
@@ -34,6 +35,7 @@
 - `npm run rarity:build` — 희귀도 빈도표 다시 만들기
 - `npx tsx scripts/compare-models.ts` — 모델별 풀이 결과와 비용 비교 (`ANTHROPIC_API_KEY` 필요, 실제 비용 발생)
 - `npx tsx scripts/verify-rls.ts` — 실제 프로젝트에서 접근 규칙 검증
+- `python3 -I scripts/assets/prepare_assets.py` — `assets-src/`의 원본에서 `public/assets/` 만들기 (`--only lucky`처럼 한 묶음만 가능)
 - `npm run playground:build` — 계산 확인 페이지(`playground/dist/saju-check.html`) 만들기
 
 ## 진행 상황
@@ -44,7 +46,6 @@
 - 5단계 결제와 전체 풀이: 코드 완료. 가격이 0원이라 결제 창 없이 연다(`POST /api/report/unlock`). 토스 결제는 가격을 정할 때 붙인다
 - 추가 기능(기획서 밖): 인연의 초상 두 장, 행운의 색과 물건, 갈무리, 분량 늘린 지시문. 코드 완료
 - **실제 모델로 확인하지 못한 것**: 2~9장 글 생성, 초상 그림 생성. 이 작업 환경에 쓸 수 있는 키가 없었다. 배포 환경에서 처음 돌아간다
-- **받지 못한 것**: 행운의 물건 그림 10장(`public/assets/lucky/`). 받으면 잘라 넣고 `LUCKY_ITEM_IMAGES_READY`를 켠다
 - 6단계 초대, 친구, 궁합 맛보기: 코드 완료. 테이블과 접근 규칙을 적용하고 검증함 (`/friends`, `/invite/[token]`, `/invite/[token]/result`). 링크 만들기부터 잇기까지의 실제 흐름은 배포 환경에서 처음 돌아간다
 - 7단계 궁합 리포트: 시작 전
 

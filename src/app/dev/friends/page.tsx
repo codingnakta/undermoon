@@ -5,9 +5,11 @@
  *   /dev/friends?view=friends            친구 목록 (&empty=1 이면 빈 목록)
  *   /dev/friends?view=invite             초대 링크 (&known=1 이면 사주가 이미 있는 사람, &status=expired|missing|self)
  *   /dev/friends?view=result&state=...   궁합 맛보기 (guest | needs-login | can-connect | connected, &strands=1..5)
+ *   /dev/friends?view=loading            화면이 넘어가는 동안의 대기 화면
  */
 import { notFound } from 'next/navigation';
 import { FriendsView } from '@/app/friends/FriendsView';
+import Loading from '@/app/loading';
 import { InviteView } from '@/app/invite/[token]/InviteView';
 import type { ResultState } from '@/app/invite/[token]/result/ResultActions';
 import { ResultView } from '@/app/invite/[token]/result/ResultView';
@@ -49,6 +51,8 @@ export default async function DevFriendsPage({ searchParams }: {
     };
   });
   const sender = card(PEOPLE[0]!.nickname, PEOPLE[0]!.chart);
+
+  if (view === 'loading') return <Loading />;
 
   if (view === 'invite') {
     return (

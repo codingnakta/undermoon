@@ -44,7 +44,7 @@
 | 금 | 소색, 은회색 | 놋방울, 은비녀 |
 | 수 | 먹빛, 감색 | 벼루와 먹, 표주박 |
 
-색은 코드로 그린다. 물건 그림은 `public/assets/lucky/<오행>-<1|2>.png`에 넣고 `LUCKY_ITEM_IMAGES_READY`를 `true`로 바꾸면 달 원 안에 보인다. **그림 파일은 아직 받지 못했다**(채팅에 붙여 넣은 그림은 파일로 저장되지 않았다). 그 전까지는 이름만 보인다.
+색은 코드로 그린다. 물건 그림은 사용자가 준 열 점짜리 시트(`assets-src/lucky10.png`)를 `scripts/assets/prepare_assets.py --only lucky`로 잘라 `public/assets/lucky/<오행>-<1|2>.png`에 넣은 것이다(2026-12-02). 윗줄이 각 오행의 1번, 아랫줄이 2번이다. 밤 바탕 위에 그대로 놓고 아래에 이름을 적는다.
 
 ## 갈무리 (`src/app/report/Summary.tsx`)
 

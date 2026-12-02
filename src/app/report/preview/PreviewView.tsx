@@ -33,7 +33,8 @@ export function PreviewView({ report, loginResult, pendingInvites = [] }: {
   const [chapters, setChapters] = useState<Chapters>(report.chapters);
   const [writing, setWriting] = useState<number | null>(null);
   const [error, setError] = useState<{ message: string; retryable: boolean } | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** 누른 버튼. 다음 화면이 뜰 때까지 그 버튼에 도는 표시를 두고 나머지도 잠근다 */
+  const [busy, setBusyKind] = useState<'google' | 'unlock' | 'leave' | 'write' | null>(null);
   const started = useRef(false);
 
   const write = useCallback(async (done: Chapters) => {
@@ -76,33 +77,33 @@ export function PreviewView({ report, loginResult, pendingInvites = [] }: {
 
   /** 익명 계정에 구글 계정을 이어 붙인다. 지금까지의 사주와 글이 그대로 남는다 */
   async function linkGoogle() {
-    setBusy(true);
+    setBusyKind('google');
     const { error: linkError } = await getBrowserSupabase().auth.linkIdentity({
       provider: 'google',
       options: { redirectTo: callbackUrl() },
     });
     if (linkError) {
-      setBusy(false);
+      setBusyKind(null);
       setError({ message: '구글 로그인을 열지 못했어. 잠시 뒤에 다시 해 줘.', retryable: false });
     }
   }
 
   /** 이미 가입한 구글 계정으로 들어간다 */
   async function signInGoogle() {
-    setBusy(true);
+    setBusyKind('google');
     const { error: signInError } = await getBrowserSupabase().auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: callbackUrl() },
     });
     if (signInError) {
-      setBusy(false);
+      setBusyKind(null);
       setError({ message: '구글 로그인을 열지 못했어. 잠시 뒤에 다시 해 줘.', retryable: false });
     }
   }
 
   /** 남은 여덟 장을 열고 전체 리포트로 간다 */
   async function unlock() {
-    setBusy(true);
+    setBusyKind('unlock');
     setError(null);
     let result: UnlockResponse;
     try {
@@ -112,7 +113,7 @@ export function PreviewView({ report, loginResult, pendingInvites = [] }: {
       result = { ok: false, message: '연결이 끊겼어. 한 번 더 눌러 줘.' };
     }
     if (!result.ok) {
-      setBusy(false);
+      setBusyKind(null);
       setError({ message: result.message, retryable: false });
       return;
     }
@@ -121,6 +122,7 @@ export function PreviewView({ report, loginResult, pendingInvites = [] }: {
 
   /** 지금 계정에서 나간다. 익명 계정이면 새 사주를 볼 수 있게 된다 */
   async function leave() {
+    setBusyKind('leave');
     await getBrowserSupabase().auth.signOut();
     router.push('/start');
     router.refresh();
@@ -248,8 +250,8 @@ export function PreviewView({ report, loginResult, pendingInvites = [] }: {
       <div className="flex flex-col gap-3 pt-2">
         {allDone && report.isAnonymous && loginResult !== 'exists' && (
           <>
-            <PrimaryButton type="button" onClick={() => void linkGoogle()} disabled={busy}>
-              구글로 이어서 보기
+            <PrimaryButton type="button" onClick={() => void linkGoogle()} busy={busy === 'google'} disabled={busy !== null}>
+              {busy === 'google' ? '구글로 가는 중' : '구글로 이어서 보기'}
             </PrimaryButton>
             <p className="m-0 text-center text-[13px] text-mist">
               로그인하면 이 사주가 네 계정에 남고, 남은 여덟 장을 열 수 있어.
@@ -262,8 +264,8 @@ export function PreviewView({ report, loginResult, pendingInvites = [] }: {
             <p className="m-0 text-center text-[15px] text-thread-soft">
               그 구글 계정에는 이미 다른 사주가 있어. 그 계정으로 들어가면 지금 보는 사주 대신 예전 사주가 열려.
             </p>
-            <PrimaryButton type="button" onClick={() => void signInGoogle()} disabled={busy}>
-              그 계정으로 들어가기
+            <PrimaryButton type="button" onClick={() => void signInGoogle()} busy={busy === 'google'} disabled={busy !== null}>
+              {busy === 'google' ? '구글로 가는 중' : '그 계정으로 들어가기'}
             </PrimaryButton>
           </div>
         )}
@@ -276,15 +278,15 @@ export function PreviewView({ report, loginResult, pendingInvites = [] }: {
 
         {allDone && !report.isAnonymous && (
           <>
-            <PrimaryButton type="button" onClick={() => void unlock()} disabled={busy}>
-              {busy ? '여는 중' : '남은 여덟 장 펼치기'}
+            <PrimaryButton type="button" onClick={() => void unlock()} busy={busy === 'unlock'} disabled={busy !== null}>
+              {busy === 'unlock' ? '여는 중' : '남은 여덟 장 펼치기'}
             </PrimaryButton>
             <p className="m-0 text-center text-[13px] text-mist">여덟 장을 다 쓰는 데 2~3분쯤 걸려.</p>
           </>
         )}
 
-        <button type="button" onClick={() => void leave()} className={linkClass}>
-          {report.isAnonymous ? '다른 생년월일로 다시 보기' : '로그아웃'}
+        <button type="button" onClick={() => void leave()} disabled={busy !== null} aria-busy={busy === 'leave' || undefined} className={linkClass}>
+          {busy === 'leave' ? '나가는 중…' : report.isAnonymous ? '다른 생년월일로 다시 보기' : '로그아웃'}
         </button>
         <p className="m-0 text-center text-xs text-mist">재미와 참고를 위한 콘텐츠입니다</p>
       </div>

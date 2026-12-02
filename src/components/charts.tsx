@@ -2,7 +2,8 @@
  * 리포트에 들어가는 그림. 이미지가 아니라 코드로 그린다.
  */
 import type { ChartDetailView } from '@/lib/chart-view';
-import { LUCKY_ITEM_IMAGES_READY, type LuckyPick } from '@/lib/lucky';
+import Image from 'next/image';
+import { type LuckyPick } from '@/lib/lucky';
 import type { Element } from '@/lib/saju';
 
 const ELEMENT_ORDER: Element[] = ['wood', 'fire', 'earth', 'metal', 'water'];
@@ -162,16 +163,12 @@ export function LuckyBlock({ lucky }: { lucky: LuckyPick }) {
           </li>
         ))}
       </ul>
-      <ul className="m-0 flex list-none gap-5 p-0">
+      <ul className="m-0 flex list-none justify-around gap-5 p-0 pt-1">
         {lucky.items.map((item) => (
-          <li key={item.key} className="flex flex-col items-center gap-2 text-sm text-moon">
-            {LUCKY_ITEM_IMAGES_READY ? (
-              <span className="moon flex size-[92px] items-center justify-center rounded-full">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/assets/lucky/${item.key}.png`} alt="" className="size-[68px] object-contain" />
-              </span>
-            ) : null}
-            <span className={LUCKY_ITEM_IMAGES_READY ? '' : 'rounded-full border border-brass px-3.5 py-1.5'}>{item.name}</span>
+          <li key={item.key} className="flex flex-col items-center gap-2.5 text-sm text-moon">
+            {/* 이름을 바로 아래에 적으므로 그림에는 대체 글을 따로 두지 않는다 */}
+            <Image src={`/assets/lucky/${item.key}.png`} alt="" width={400} height={400} className="size-[112px]" />
+            {item.name}
           </li>
         ))}
       </ul>

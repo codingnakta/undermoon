@@ -87,6 +87,7 @@ function Keywords({ items, lastIsWeak }: { items: string[]; lastIsWeak?: boolean
 export function ReportView({ report, generate = true }: { report: MyReport; generate?: boolean }) {
   const router = useRouter();
   const [chapters, setChapters] = useState<Chapters>(report.chapters);
+  const [leaving, setLeaving] = useState(false);
   const [writing, setWriting] = useState<Set<number>>(new Set());
   const [errors, setErrors] = useState<Record<number, ChapterError>>({});
   const [portraits, setPortraits] = useState<Record<PortraitKind, PortraitState>>(() => ({
@@ -159,6 +160,7 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
   }, [generate, report.chapters, report.portraits, write, draw]);
 
   async function leave() {
+    setLeaving(true);
     await getBrowserSupabase().auth.signOut();
     router.push('/');
     router.refresh();
@@ -408,9 +410,11 @@ export function ReportView({ report, generate = true }: { report: MyReport; gene
         <button
           type="button"
           onClick={() => void leave()}
+          disabled={leaving}
+          aria-busy={leaving || undefined}
           className="mt-3 cursor-pointer border-0 bg-transparent p-0 text-center font-[inherit] text-[15px] text-brass underline underline-offset-4"
         >
-          로그아웃
+          {leaving ? '나가는 중…' : '로그아웃'}
         </button>
         <p className="m-0 text-center text-xs text-mist">재미와 참고를 위한 콘텐츠입니다</p>
       </div>
