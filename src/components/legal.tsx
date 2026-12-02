@@ -12,11 +12,10 @@ export const LEGAL_LINKS = [
   { href: '/refund', label: '환불 규정' },
 ] as const;
 
-/** 화면 맨 아래: 안내 한 줄, 문서 링크, 운영자 정보 */
+/** 화면 맨 아래: 문서 링크, 운영자 정보 */
 export function SiteFooter({ className = '' }: { className?: string }) {
   return (
     <footer className={`flex flex-col items-center gap-2 text-center text-xs leading-[1.6] text-mist ${className}`}>
-      <p className="m-0">재미와 참고를 위한 콘텐츠입니다</p>
       <nav aria-label="약관과 정책" className="flex flex-wrap justify-center gap-x-3 gap-y-1">
         {LEGAL_LINKS.map((link) => (
           <Link key={link.href} href={link.href} className="text-mist underline underline-offset-4 hover:text-moon">
