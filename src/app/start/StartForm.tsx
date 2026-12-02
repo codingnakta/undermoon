@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition, type ReactNode } from 'react';
 import { submitStartForm, type StartResult } from '@/app/actions';
+import { ConsentChecks, NO_CONSENT, allConsented } from '@/components/ConsentChecks';
 import { PrimaryButton } from '@/components/ui';
 import { NICKNAME_MAX_LENGTH, QUESTION_EXAMPLES, QUESTION_MAX_COUNT, QUESTION_MAX_LENGTH } from '@/config/app';
 import { ensureSession } from '@/lib/supabase/browser';
@@ -81,6 +82,7 @@ export function StartForm({ prefill = null }: {
   const [gender, setGender] = useState<'female' | 'male' | ''>('');
   const [preferredGender, setPreferredGender] = useState<'female' | 'male' | 'any' | ''>('');
   const [questions, setQuestions] = useState<string[]>(['']);
+  const [consent, setConsent] = useState(NO_CONSENT);
 
   const setQuestion = (i: number, v: string) => setQuestions((qs) => qs.map((q, j) => (j === i ? v : q)));
 
@@ -91,6 +93,7 @@ export function StartForm({ prefill = null }: {
     if (!gender) return { ok: false, field: 'birth', message: '성별을 골라 줘.' };
     if (!preferredGender) return { ok: false, field: 'preferredGender', message: '마음이 가는 쪽을 골라 줘.' };
     if (!questions.some((q) => q.trim())) return { ok: false, field: 'questions', message: '궁금한 걸 하나는 적어 줘.' };
+    if (!allConsented(consent)) return { ok: false, field: 'consent', message: '세 가지 모두 동의해 줘.' };
     return null;
   }
 
@@ -109,6 +112,7 @@ export function StartForm({ prefill = null }: {
       },
       questions,
       preferredGender,
+      consent: allConsented(consent),
     };
     startTransition(async () => {
       // 가입 없이 시작한다: 로그인 상태가 없으면 익명 계정을 만든다
@@ -229,6 +233,14 @@ export function StartForm({ prefill = null }: {
           </button>
         )}
       </Field>
+
+      <ConsentChecks
+        value={consent}
+        onChange={(next) => {
+          setConsent(next);
+          if (error?.field === 'consent') setError(null);
+        }}
+      />
 
       <div className="flex flex-col gap-3">
         <PrimaryButton type="submit" busy={pending || leaving}>

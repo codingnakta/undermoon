@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { HeroVideo } from '@/components/HeroVideo';
+import { SiteFooter } from '@/components/legal';
 import { PrimaryLink } from '@/components/ui';
 import { APP_NAME, APP_NAME_HANJA } from '@/config/app';
 import { ASSETS, KEYVISUAL_VIDEO_READY } from '@/lib/assets';
@@ -55,6 +56,7 @@ export default function LandingPage() {
           <PrimaryLink href="/start">내 사주 펼쳐 보기</PrimaryLink>
           <p className="m-0 text-center text-[13px] text-mist">여덟 글자와 「나라는 사람」까지는 그냥 보여 줄게</p>
         </div>
+        <SiteFooter className="pt-3" />
       </div>
     </main>
   );

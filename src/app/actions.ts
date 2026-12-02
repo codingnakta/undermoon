@@ -1,5 +1,6 @@
 'use server';
 
+import { recordConsent } from '@/lib/data/consent';
 import { refreshFriendships } from '@/lib/data/friends';
 import { createReport } from '@/lib/data/report';
 import { validateStartForm, type StartForm, type StartFormField } from '@/lib/start-form';
@@ -25,6 +26,7 @@ export async function submitStartForm(form: StartForm): Promise<StartResult> {
   try {
     const created = await createReport(supabase, user.id, checked);
     if (created.ok) {
+      await recordConsent(user.id);
       // 로그인만 하고 먼저 이어 둔 사람이면, 이제 생긴 사주로 그 점수를 다시 잰다
       try {
         await refreshFriendships(user.id);

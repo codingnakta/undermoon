@@ -1,5 +1,6 @@
 'use client';
 
+import { SiteFooter } from '@/components/legal';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -232,7 +233,7 @@ export function CompatView({ data, generate = true, shareSrc }: {
         <div className="mt-3">
           <SecondaryLink href="/friends">내 사람들로 돌아가기</SecondaryLink>
         </div>
-        <p className="m-0 text-center text-xs text-mist">재미와 참고를 위한 콘텐츠입니다</p>
+        <SiteFooter />
       </div>
     </main>
   );

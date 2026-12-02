@@ -47,6 +47,7 @@ export async function POST(request: Request) {
     if (result.reason === 'not-ready') return fail('결제는 아직 준비 중이야.', 503);
     if (result.reason === 'too-many') return fail('결제 창을 너무 여러 번 열었어. 조금 뒤에 다시 해 줘.', 429);
     if (result.reason === 'phone') return fail('휴대폰 번호를 다시 봐 줘.', 400, 'phone');
+    if (result.reason === 'no-answer') return fail('결제 대행사(페이앱)가 지금 답을 안 해. 잠시 뒤에 다시 해 줘.', 504);
     return fail('결제 창을 열지 못했어. 잠시 뒤에 다시 해 줘.', 502);
   } catch (error) {
     if (error instanceof AdminNotConfiguredError) {

@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/components/legal';
 import Link from 'next/link';
 import { LinkPending } from '@/components/pending';
 import { EmblemMoon, PendingInvites, Strands } from '@/components/thread';
@@ -99,7 +100,7 @@ export function FriendsView({ me, friends, pending, invite }: {
         </section>
       )}
 
-      <p className="m-0 text-center text-xs text-mist">재미와 참고를 위한 콘텐츠입니다</p>
+      <SiteFooter />
     </main>
   );
 }

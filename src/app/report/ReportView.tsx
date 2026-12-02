@@ -1,5 +1,6 @@
 'use client';
 
+import { SiteFooter } from '@/components/legal';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -432,7 +433,7 @@ export function ReportView({ report, generate = true, shareSrc = '/api/share/sol
         >
           {leaving ? '나가는 중…' : '로그아웃'}
         </button>
-        <p className="m-0 text-center text-xs text-mist">재미와 참고를 위한 콘텐츠입니다</p>
+        <SiteFooter />
       </div>
     </main>
   );

@@ -12,6 +12,7 @@ import { INVITE_MAX_GUESTS, INVITE_TTL_DAYS, NICKNAME_MAX_LENGTH } from '@/confi
 import { bestKind, compatOneLiner, type Relation } from '@/lib/compat/one-liner';
 import { DAY_MASTER_KEYS, ELEMENT_KO, STEMS, calculateFriendCompatibility, calculateSaju, SajuInputError, type CompatResult, type SajuChart } from '@/lib/saju';
 import { getAdminSupabase } from '@/lib/supabase/server';
+import { recordConsent } from './consent';
 
 export interface PersonCard {
   nickname: string;
@@ -147,7 +148,7 @@ const toStored = (result: CompatResult): StoredResult => ({
 
 export type CreatePreviewResult =
   | { ok: true }
-  | { ok: false; reason: 'invite' | 'self' | 'birth' | 'nickname' | 'failed'; message: string };
+  | { ok: false; reason: 'invite' | 'self' | 'birth' | 'nickname' | 'consent' | 'failed'; message: string };
 
 /**
  * 초대받은 사람의 궁합 맛보기를 계산해 저장한다.
@@ -156,6 +157,8 @@ export type CreatePreviewResult =
  */
 export async function createPreview(input: {
   token: string; guestId: string; relation: Relation; birth: GuestBirth | null; nickname?: string | null;
+  /** 약관과 개인정보 수집·이용에 동의했는지. 여기서 처음 정보를 적는 사람은 꼭 있어야 한다 */
+  consent?: boolean;
 }): Promise<CreatePreviewResult> {
   const card = await loadInviteCard(input.token);
   if (card.status !== 'ok') return { ok: false, reason: 'invite', message: '이 실은 더 이상 이어지지 않아. 새 링크를 받아 줘.' };
@@ -188,6 +191,11 @@ export async function createPreview(input: {
 
   let guestChart = await fullChart(admin, input.guestId);
   let birth: GuestBirth | null = null;
+  // 여기서 처음으로 생년월일이나 별명을 받는 사람은 동의가 있어야 한다 (이미 한 번 잰 사람과 사주가 있는 사람은 그때 동의했다)
+  const givesNewInfo = !mine.data && (!guestChart || !profile.data);
+  if (givesNewInfo && input.consent !== true) {
+    return { ok: false, reason: 'consent', message: '약관과 개인정보 수집·이용에 동의해 줘.' };
+  }
   if (!guestChart) {
     // 한 번 넣은 생년월일은 바꾸지 못한다. 다시 재도 처음 넣은 날짜로 잰다 (사이와 별명만 다시 고를 수 있다)
     birth = birthOfRow(mine.data) ?? input.birth;
@@ -213,6 +221,7 @@ export async function createPreview(input: {
     { onConflict: 'invite_token,guest_id' },
   );
   if (saved.error) return { ok: false, reason: 'failed', message: '실을 재다가 막혔어. 잠시 뒤에 다시 해 줘.' };
+  if (givesNewInfo) await recordConsent(input.guestId);
   return { ok: true };
 }
 

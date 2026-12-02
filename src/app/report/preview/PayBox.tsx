@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { PaymentRequestResponse } from '@/app/api/payment/request/route';
@@ -153,7 +154,12 @@ export function PayBox({ payment, returned }: {
           }}
           className="mt-[3px] size-4 shrink-0 accent-[#efeae0]"
         />
-        <span>결제하면 바로 풀이를 쓰기 시작하고, 쓰기 시작한 뒤에는 환불되지 않는 것에 동의해.</span>
+        <span>
+          결제하면 바로 풀이를 쓰기 시작하고, 쓰기 시작한 뒤에는 환불되지 않는 것에 동의해.{' '}
+          <Link href="/refund" target="_blank" rel="noopener" className="text-brass underline underline-offset-4">
+            환불 규정 보기
+          </Link>
+        </span>
       </label>
 
       <PrimaryButton type="button" onClick={() => void pay()} busy={busy}>

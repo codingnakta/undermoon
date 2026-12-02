@@ -18,6 +18,17 @@ export const REPORT_PRICE: number = 2900;
 /** 정가(원). 화면에서 줄을 그어 보여 주는 값이고 결제 금액에는 쓰이지 않는다. 할인이 없으면 REPORT_PRICE와 같게 둔다 */
 export const REPORT_LIST_PRICE: number = 5900;
 
+/** 운영자 정보. 약관과 화면 아래에 적는다 (사용자가 준 값, 2026-12-02) */
+export const OPERATOR_NAME = 'codingnakta';
+export const OPERATOR_REPRESENTATIVE = '코딩낙타';
+export const CONTACT_EMAIL = 'codingnakta@gmail.com';
+
+/** 약관·개인정보 처리방침·환불 규정의 시행일이자 버전. 문서를 고치면 올린다 (동의 기록에 함께 남는다) */
+export const LEGAL_VERSION = '2026-12-02';
+
+/** 가입할 수 있는 최소 나이(만) */
+export const MIN_AGE = 14;
+
 /** 초대 링크 유효 기간(일) */
 export const INVITE_TTL_DAYS = 3;
 

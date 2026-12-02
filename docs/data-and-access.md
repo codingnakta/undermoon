@@ -31,6 +31,8 @@ DB는 Supabase(Postgres)다. 테이블 정의와 접근 규칙은 `supabase/migr
 | `invite_previews` | 궁합 맛보기 기록(손님, 관계, 적은 별명, 넣은 생년월일, 손님의 일간, 점수, 가닥 수) | 서버 | 맛보기를 본 사람. **보낸 사람은 읽지 못한다** |
 | `friendships` | 친구 관계(요청자, 수락자, 관계, 상태, 점수, 가닥 수, 사주가 아직 없는 수락자의 일간) | 서버 | 두 당사자 |
 
+동의 기록 (`0010_consents_and_payment_retention.sql`): `consents`(동의한 시각과 문서 버전)는 서버만 쓰고 본인만 읽는다. 같은 파일에서 `payments.user_id`를 계정 삭제 때 비워지도록 바꿨다(결제 기록은 남는다).
+
 7단계에서 추가한 테이블 (`0007_compat_reports.sql`):
 
 | 테이블 | 내용 | 누가 쓰나 | 누가 읽나 |

@@ -27,7 +27,7 @@ export type SimpleActionResult = { ok: true } | { ok: false; message: string };
 
 /** 초대받은 사람의 궁합 맛보기. 가입 없이(익명 계정으로) 부를 수 있다 */
 export async function submitInvitePreviewAction(
-  token: string, form: { relation: string; birth: GuestBirth | null; nickname?: string | null },
+  token: string, form: { relation: string; birth: GuestBirth | null; nickname?: string | null; consent?: boolean },
 ): Promise<SimpleActionResult> {
   const { user } = await getCurrentUser();
   if (!user) return { ok: false, message: '잠깐 연결이 끊겼어. 한 번 더 눌러 줘.' };
@@ -37,6 +37,7 @@ export async function submitInvitePreviewAction(
     const result = await createPreview({
       token: String(token), guestId: user.id, relation, birth: form.birth ?? null,
       nickname: typeof form.nickname === 'string' ? form.nickname : null,
+      consent: form.consent === true,
     });
     return result.ok ? { ok: true } : { ok: false, message: result.message };
   } catch (error) {

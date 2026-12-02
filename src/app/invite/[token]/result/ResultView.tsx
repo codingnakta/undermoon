@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/components/legal';
 import Link from 'next/link';
 import { ThreadPair, type ThreadPerson } from '@/components/thread';
 import { ChapterHeading, TopBar, WolhaLine } from '@/components/ui';
@@ -42,7 +43,7 @@ export function ResultView({ token, sender, me, preview, state, hasReport, login
             사이를 다시 고르기
           </Link>
         )}
-        <p className="m-0 text-center text-xs text-mist">재미와 참고를 위한 콘텐츠입니다</p>
+        <SiteFooter />
       </div>
     </main>
   );

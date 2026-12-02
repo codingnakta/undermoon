@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/components/legal';
 import Image from 'next/image';
 import { EmblemMoon } from '@/components/thread';
 import { PrimaryLink, TopBar } from '@/components/ui';
@@ -73,7 +74,7 @@ export function InviteView({ token, card, isSelf, needsBirth, needsNickname, ini
         </>
       )}
 
-      <p className="m-0 text-center text-xs text-mist">재미와 참고를 위한 콘텐츠입니다</p>
+      <SiteFooter />
     </main>
   );
 }

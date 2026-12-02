@@ -27,7 +27,7 @@ export function paymentReady(): boolean {
 
 export type StartPaymentResult =
   | { ok: true; payUrl: string }
-  | { ok: false; reason: 'not-ready' | 'already-paid' | 'too-many' | 'phone' | 'failed' };
+  | { ok: false; reason: 'not-ready' | 'already-paid' | 'too-many' | 'phone' | 'no-answer' | 'failed' };
 
 /**
  * 결제를 시작한다. 결제 기록을 pending으로 만들고 PayApp에 결제요청을 보내 결제 화면 주소를 받는다.
@@ -61,8 +61,10 @@ export async function startPayment(input: { userId: string; phone: string; origi
   if (!result.ok) {
     console.error(`[payment] PayApp 결제요청 실패: ${result.code} ${result.message}`);
     await admin.from('payments').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', orderId);
-    // 40018: 휴대전화번호 오류
-    return { ok: false, reason: result.code === '40018' ? 'phone' : 'failed' };
+    // 40018: 휴대전화번호 오류. 99999와 http_5xx: PayApp이 제때 답하지 않았거나 연결하지 못했다
+    if (result.code === '40018') return { ok: false, reason: 'phone' };
+    if (result.code === '99999' || result.code.startsWith('http_5')) return { ok: false, reason: 'no-answer' };
+    return { ok: false, reason: 'failed' };
   }
 
   const saved = await admin

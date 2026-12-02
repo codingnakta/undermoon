@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { submitInvitePreviewAction } from '@/app/friends/actions';
+import { ConsentChecks, NO_CONSENT, allConsented } from '@/components/ConsentChecks';
 import { PrimaryButton } from '@/components/ui';
 import { NICKNAME_MAX_LENGTH } from '@/config/app';
 import { RELATIONS, type Relation } from '@/lib/compat/one-liner';
@@ -37,6 +38,9 @@ export function InviteForm({ token, needsBirth, needsNickname, initialNickname =
   const [month, setMonth] = useState('');
   const [day, setDay] = useState('');
   const [relation, setRelation] = useState<Relation | ''>('');
+  // 여기서 처음 정보를 적는 사람에게만 동의를 받는다 (이미 사주를 펼친 사람은 그때 동의했다)
+  const needsConsent = needsBirth || needsNickname;
+  const [consent, setConsent] = useState(NO_CONSENT);
   const digits = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => set(e.target.value.replace(/\D/g, ''));
 
   function onSubmit(e: React.FormEvent) {
@@ -44,6 +48,7 @@ export function InviteForm({ token, needsBirth, needsNickname, initialNickname =
     if (needsNickname && !nickname.trim()) return setError('뭐라고 부르면 될지 알려 줘.');
     if (needsBirth && (!year || !month || !day)) return setError('생년월일을 모두 적어 줘.');
     if (!relation) return setError('어떤 사이인지 골라 줘.');
+    if (needsConsent && !allConsented(consent)) return setError('세 가지 모두 동의해 줘.');
     setError(null);
     startTransition(async () => {
       // 가입 없이 본다: 로그인 상태가 없으면 익명 계정을 만든다
@@ -52,6 +57,7 @@ export function InviteForm({ token, needsBirth, needsNickname, initialNickname =
       const result = await submitInvitePreviewAction(token, {
         relation,
         nickname: needsNickname ? nickname : null,
+        consent: needsConsent ? allConsented(consent) : false,
         birth: needsBirth
           ? { calendar, year: Number(year), month: Number(month), day: Number(day), isLeapMonth: calendar === 'lunar' && isLeapMonth }
           : null,
@@ -129,6 +135,8 @@ export function InviteForm({ token, needsBirth, needsNickname, initialNickname =
           ))}
         </div>
       </fieldset>
+
+      {needsConsent && <ConsentChecks value={consent} onChange={setConsent} />}
 
       <div className="flex flex-col gap-3">
         <PrimaryButton type="submit" busy={pending || leaving}>

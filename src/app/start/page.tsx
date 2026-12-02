@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { APP_NAME, APP_NAME_HANJA } from '@/config/app';
+import { SiteFooter } from '@/components/legal';
 import { ASSETS } from '@/lib/assets';
 import { loadStartPrefill, type StartPrefill } from '@/lib/data/friends';
 import { getCurrentUser } from '@/lib/supabase/server';
@@ -58,6 +59,7 @@ export default async function StartPage() {
       <div className="changsal -mt-8" aria-hidden="true" />
 
       <StartForm prefill={prefill} />
+      <SiteFooter />
     </main>
   );
 }
