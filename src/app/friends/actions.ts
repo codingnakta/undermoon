@@ -27,14 +27,17 @@ export type SimpleActionResult = { ok: true } | { ok: false; message: string };
 
 /** 초대받은 사람의 궁합 맛보기. 가입 없이(익명 계정으로) 부를 수 있다 */
 export async function submitInvitePreviewAction(
-  token: string, form: { relation: string; birth: GuestBirth | null },
+  token: string, form: { relation: string; birth: GuestBirth | null; nickname?: string | null },
 ): Promise<SimpleActionResult> {
   const { user } = await getCurrentUser();
   if (!user) return { ok: false, message: '잠깐 연결이 끊겼어. 한 번 더 눌러 줘.' };
   const relation = RELATIONS.find((r) => r.key === form?.relation)?.key as Relation | undefined;
   if (!relation) return { ok: false, message: '어떤 사이인지 골라 줘.' };
   try {
-    const result = await createPreview({ token: String(token), guestId: user.id, relation, birth: form.birth });
+    const result = await createPreview({
+      token: String(token), guestId: user.id, relation, birth: form.birth ?? null,
+      nickname: typeof form.nickname === 'string' ? form.nickname : null,
+    });
     return result.ok ? { ok: true } : { ok: false, message: result.message };
   } catch (error) {
     if (error instanceof AdminNotConfiguredError) return { ok: false, message: UNAVAILABLE };
@@ -42,7 +45,7 @@ export async function submitInvitePreviewAction(
   }
 }
 
-/** 붉은 실 잇기. 구글 로그인을 하고 자기 사주가 있는 사람만 이을 수 있다 */
+/** 붉은 실 잇기. 구글 로그인을 한 사람만 이을 수 있다 (자기 사주는 아직 펼치지 않았어도 된다) */
 export async function connectFriendAction(token: string): Promise<SimpleActionResult> {
   const { user } = await getCurrentUser();
   if (!user || user.is_anonymous) return { ok: false, message: '로그인한 뒤에 실을 이을 수 있어.' };

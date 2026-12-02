@@ -8,7 +8,7 @@ import 'server-only';
 
 import { randomBytes } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { INVITE_MAX_GUESTS, INVITE_TTL_DAYS } from '@/config/app';
+import { INVITE_MAX_GUESTS, INVITE_TTL_DAYS, NICKNAME_MAX_LENGTH } from '@/config/app';
 import { bestKind, compatOneLiner, type Relation } from '@/lib/compat/one-liner';
 import { DAY_MASTER_KEYS, ELEMENT_KO, STEMS, calculateFriendCompatibility, calculateSaju, SajuInputError, type CompatResult, type SajuChart } from '@/lib/saju';
 import { getAdminSupabase } from '@/lib/supabase/server';
@@ -27,14 +27,18 @@ export function dayMasterLabelOf(key: string): string {
   return stem ? stem.ko + ELEMENT_KO[stem.element] : '';
 }
 
-async function personCard(userId: string): Promise<PersonCard | null> {
+/**
+ * 상대에게 보여 줄 별명과 일간.
+ * fallbackDayMaster: 아직 자기 사주를 펼치지 않은 사람(로그인만 하고 이어진 사람)의 일간. 친구 관계에 적어 둔 값을 쓴다.
+ */
+async function personCard(userId: string, fallbackDayMaster?: string | null): Promise<PersonCard | null> {
   const admin = getAdminSupabase();
   const [profile, chart] = await Promise.all([
     admin.from('profiles').select('nickname').eq('id', userId).maybeSingle(),
     admin.from('saju_charts').select('day_master').eq('user_id', userId).maybeSingle(),
   ]);
-  if (!profile.data || !chart.data) return null;
-  const key = chart.data.day_master as string;
+  const key = (chart.data?.day_master as string | undefined) ?? fallbackDayMaster ?? null;
+  if (!profile.data || !key) return null;
   return { nickname: profile.data.nickname as string, dayMasterKey: key, dayMasterLabel: dayMasterLabelOf(key) };
 }
 
@@ -96,6 +100,8 @@ export interface CompatPreview {
   oneLiner: string;
   guestDayMasterKey: string;
   guestDayMasterLabel: string;
+  /** 초대 화면에서 적은 별명. 자기 프로필이 이미 있던 사람은 비어 있다 */
+  guestNickname: string | null;
   /** 사주를 펼치기 전에 넣은 생년월일로 잰 맛보기인지. 사주가 생기면 그것으로 다시 잰다 */
   fromBirthInput: boolean;
 }
@@ -104,6 +110,29 @@ async function fullChart(admin: SupabaseClient, userId: string): Promise<SajuCha
   const { data } = await admin.from('saju_charts').select('chart').eq('user_id', userId).maybeSingle();
   return (data?.chart as SajuChart | undefined) ?? null;
 }
+
+/** 생년월일만으로 낸 사주. 궁합은 연·월·일주로만 보므로 시간과 성별은 쓰이지 않는다 */
+function chartFromBirth(birth: GuestBirth): SajuChart {
+  return calculateSaju({
+    year: Number(birth.year), month: Number(birth.month), day: Number(birth.day),
+    hour: null, calendar: birth.calendar === 'lunar' ? 'lunar' : 'solar',
+    isLeapMonth: birth.calendar === 'lunar' && Boolean(birth.isLeapMonth), gender: 'female',
+  });
+}
+
+/** DB에 적힌 맛보기의 생년월일 */
+function birthOfRow(row: Record<string, unknown> | null | undefined): GuestBirth | null {
+  if (!row?.birth_year) return null;
+  return {
+    calendar: row.birth_calendar as GuestBirth['calendar'], year: row.birth_year as number,
+    month: row.birth_month as number, day: row.birth_day as number, isLeapMonth: Boolean(row.birth_is_leap_month),
+  };
+}
+
+const cleanNickname = (value: unknown): string | null => {
+  const nickname = String(value ?? '').trim();
+  return nickname.length >= 1 && nickname.length <= NICKNAME_MAX_LENGTH ? nickname : null;
+};
 
 /**
  * DB에 남기는 궁합 결과. 당사자가 직접 읽을 수 있는 칸이라 한 줄 평에 필요한 것만 남긴다.
@@ -118,14 +147,15 @@ const toStored = (result: CompatResult): StoredResult => ({
 
 export type CreatePreviewResult =
   | { ok: true }
-  | { ok: false; reason: 'invite' | 'self' | 'birth' | 'failed'; message: string };
+  | { ok: false; reason: 'invite' | 'self' | 'birth' | 'nickname' | 'failed'; message: string };
 
 /**
  * 초대받은 사람의 궁합 맛보기를 계산해 저장한다.
  * 자기 사주가 이미 있는 사람이면 그것으로, 없으면 넣은 생년월일(시간 없이)로 계산한다.
+ * 프로필이 없는 사람은 별명도 함께 받는다 (이은 뒤 상대의 목록에 뜨는 이름).
  */
 export async function createPreview(input: {
-  token: string; guestId: string; relation: Relation; birth: GuestBirth | null;
+  token: string; guestId: string; relation: Relation; birth: GuestBirth | null; nickname?: string | null;
 }): Promise<CreatePreviewResult> {
   const card = await loadInviteCard(input.token);
   if (card.status !== 'ok') return { ok: false, reason: 'invite', message: '이 실은 더 이상 이어지지 않아. 새 링크를 받아 줘.' };
@@ -135,45 +165,40 @@ export async function createPreview(input: {
   const senderChart = await fullChart(admin, card.senderId);
   if (!senderChart) return { ok: false, reason: 'invite', message: '이 실은 더 이상 이어지지 않아.' };
 
-  const [mine, others] = await Promise.all([
+  const [mine, others, profile] = await Promise.all([
     admin
       .from('invite_previews')
-      .select('birth_calendar, birth_year, birth_month, birth_day, birth_is_leap_month')
+      .select('birth_calendar, birth_year, birth_month, birth_day, birth_is_leap_month, guest_nickname')
       .eq('invite_token', input.token)
       .eq('guest_id', input.guestId)
       .maybeSingle(),
     admin.from('invite_previews').select('id', { count: 'exact', head: true }).eq('invite_token', input.token),
+    admin.from('profiles').select('id').eq('id', input.guestId).maybeSingle(),
   ]);
   if (!mine.data && (others.count ?? 0) >= INVITE_MAX_GUESTS) {
     return { ok: false, reason: 'invite', message: '이 실은 이미 많은 사람이 받아 봤어. 새 링크를 받아 줘.' };
   }
 
+  // 프로필이 없는 사람은 별명을 받는다. 다시 잴 때 비워 보내면 처음 적은 별명을 그대로 둔다
+  let nickname: string | null = null;
+  if (!profile.data) {
+    nickname = cleanNickname(input.nickname) ?? (mine.data?.guest_nickname as string | null | undefined) ?? null;
+    if (!nickname) return { ok: false, reason: 'nickname', message: `별명은 1~${NICKNAME_MAX_LENGTH}자로 적어 줘.` };
+  }
+
   let guestChart = await fullChart(admin, input.guestId);
   let birth: GuestBirth | null = null;
   if (!guestChart) {
-    // 한 번 넣은 생년월일은 바꾸지 못한다. 다시 재도 처음 넣은 날짜로 잰다 (사이만 다시 고를 수 있다)
-    const first = mine.data?.birth_year
-      ? {
-          calendar: mine.data.birth_calendar as GuestBirth['calendar'], year: mine.data.birth_year as number,
-          month: mine.data.birth_month as number, day: mine.data.birth_day as number,
-          isLeapMonth: Boolean(mine.data.birth_is_leap_month),
-        }
-      : null;
-    input = { ...input, birth: first ?? input.birth };
-    if (!input.birth) return { ok: false, reason: 'birth', message: '생년월일을 적어 줘.' };
+    // 한 번 넣은 생년월일은 바꾸지 못한다. 다시 재도 처음 넣은 날짜로 잰다 (사이와 별명만 다시 고를 수 있다)
+    birth = birthOfRow(mine.data) ?? input.birth;
+    if (!birth) return { ok: false, reason: 'birth', message: '생년월일을 적어 줘.' };
     try {
-      // 궁합은 연·월·일주로만 본다. 성별은 계산에 쓰이지 않아 아무 값이나 넣는다
-      guestChart = calculateSaju({
-        year: Number(input.birth.year), month: Number(input.birth.month), day: Number(input.birth.day),
-        hour: null, calendar: input.birth.calendar === 'lunar' ? 'lunar' : 'solar',
-        isLeapMonth: input.birth.calendar === 'lunar' && Boolean(input.birth.isLeapMonth), gender: 'female',
-      });
+      guestChart = chartFromBirth(birth);
     } catch (e) {
       if (e instanceof SajuInputError) return { ok: false, reason: 'birth', message: '달력에 없는 날짜야. 생년월일을 다시 봐 줘.' };
       throw e;
     }
     if (Date.parse(guestChart.time.utc) > Date.now()) return { ok: false, reason: 'birth', message: '아직 오지 않은 날짜야.' };
-    birth = input.birth;
   }
 
   const result = calculateFriendCompatibility(senderChart, guestChart);
@@ -182,6 +207,7 @@ export async function createPreview(input: {
       invite_token: input.token, guest_id: input.guestId, relation: input.relation,
       birth_calendar: birth?.calendar ?? null, birth_year: birth?.year ?? null, birth_month: birth?.month ?? null,
       birth_day: birth?.day ?? null, birth_is_leap_month: birth ? Boolean(birth.isLeapMonth) : null,
+      guest_nickname: nickname,
       guest_day_master: guestChart.dayMaster.key, score: result.score, strands: result.strands, result: toStored(result),
     },
     { onConflict: 'invite_token,guest_id' },
@@ -194,7 +220,7 @@ export async function createPreview(input: {
 export async function loadPreview(supabase: SupabaseClient, token: string, guestId: string): Promise<CompatPreview | null> {
   const { data } = await supabase
     .from('invite_previews')
-    .select('relation, score, strands, result, guest_day_master, birth_year')
+    .select('relation, score, strands, result, guest_day_master, guest_nickname, birth_year')
     .eq('invite_token', token)
     .eq('guest_id', guestId)
     .maybeSingle();
@@ -207,19 +233,47 @@ export async function loadPreview(supabase: SupabaseClient, token: string, guest
     oneLiner: compatOneLiner({ strands, highlights: (data.result as StoredResult).highlights }, relation),
     guestDayMasterKey: data.guest_day_master as string,
     guestDayMasterLabel: dayMasterLabelOf(data.guest_day_master as string),
+    guestNickname: (data.guest_nickname as string | null) ?? null,
     fromBirthInput: data.birth_year !== null,
   };
+}
+
+/**
+ * 정보 입력 화면에 미리 채워 둘 값: 초대 화면에서 이미 적은 별명과 생년월일.
+ * 본인 권한으로 본인의 기록만 읽는다.
+ */
+export interface StartPrefill {
+  nickname: string | null;
+  birth: GuestBirth | null;
+}
+
+export async function loadStartPrefill(supabase: SupabaseClient, userId: string): Promise<StartPrefill | null> {
+  const [profile, preview] = await Promise.all([
+    supabase.from('profiles').select('nickname').eq('id', userId).maybeSingle(),
+    supabase
+      .from('invite_previews')
+      .select('guest_nickname, birth_calendar, birth_year, birth_month, birth_day, birth_is_leap_month')
+      .eq('guest_id', userId)
+      .not('birth_year', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  const nickname = (profile.data?.nickname as string | undefined) ?? (preview.data?.guest_nickname as string | undefined) ?? null;
+  const birth = birthOfRow(preview.data);
+  return nickname || birth ? { nickname, birth } : null;
 }
 
 // --- 친구 연결 ---------------------------------------------------------------
 
 export type ConnectResult =
   | { ok: true }
-  | { ok: false; reason: 'invite' | 'self' | 'needs-chart' | 'failed'; message: string };
+  | { ok: false; reason: 'invite' | 'self' | 'needs-preview' | 'failed'; message: string };
 
 /**
- * "붉은 실 잇기". 링크를 보낸 것이 요청이고, 받은 사람이 누르면 바로 이어진다.
- * 두 사람 모두 자기 사주가 있어야 한다. 점수는 저장된 두 사주로 다시 계산해 남긴다.
+ * "붉은 실 잇기". 링크를 보낸 것이 요청이고, 받은 사람이 로그인하고 누르면 바로 이어진다.
+ * 받은 사람은 자기 사주를 펼치지 않았어도 된다. 그때는 맛보기에 넣은 생년월일로 잰 점수를 남기고,
+ * 나중에 사주를 펼치면 그 사주로 다시 잰다 (refreshFriendships).
  */
 export async function connectFriend(input: { token: string; userId: string }): Promise<ConnectResult> {
   const card = await loadInviteCard(input.token);
@@ -227,25 +281,75 @@ export async function connectFriend(input: { token: string; userId: string }): P
   if (card.senderId === input.userId) return { ok: false, reason: 'self', message: '네가 보낸 실이야.' };
 
   const admin = getAdminSupabase();
-  const [senderChart, myChart, preview] = await Promise.all([
+  const [senderChart, storedChart, preview, profile] = await Promise.all([
     fullChart(admin, card.senderId),
     fullChart(admin, input.userId),
-    admin.from('invite_previews').select('relation').eq('invite_token', input.token).eq('guest_id', input.userId).maybeSingle(),
+    admin
+      .from('invite_previews')
+      .select('relation, guest_nickname, birth_calendar, birth_year, birth_month, birth_day, birth_is_leap_month')
+      .eq('invite_token', input.token)
+      .eq('guest_id', input.userId)
+      .maybeSingle(),
+    admin.from('profiles').select('id').eq('id', input.userId).maybeSingle(),
   ]);
   if (!senderChart) return { ok: false, reason: 'invite', message: '이 실은 더 이상 이어지지 않아.' };
-  if (!myChart) return { ok: false, reason: 'needs-chart', message: '먼저 네 사주를 펼쳐 줘.' };
+
+  const needsPreview: ConnectResult = { ok: false, reason: 'needs-preview', message: '먼저 둘 사이의 실을 재 줘.' };
+  let myChart = storedChart;
+  if (!myChart) {
+    const birth = birthOfRow(preview.data);
+    if (!birth) return needsPreview;
+    myChart = chartFromBirth(birth);
+  }
+  // 상대의 목록에 뜰 이름이 있어야 한다. 프로필이 없으면 초대 화면에서 적은 별명으로 만든다
+  if (!profile.data) {
+    const nickname = cleanNickname(preview.data?.guest_nickname);
+    if (!nickname) return needsPreview;
+    const created = await admin.from('profiles').upsert({ id: input.userId, nickname }, { onConflict: 'id', ignoreDuplicates: true });
+    if (created.error) return { ok: false, reason: 'failed', message: '실을 잇다가 막혔어. 잠시 뒤에 다시 해 줘.' };
+  }
 
   const result = calculateFriendCompatibility(senderChart, myChart);
   const relation = ((preview.data?.relation as Relation | undefined) ?? 'friend');
   const inserted = await admin.from('friendships').insert({
     requester_id: card.senderId, addressee_id: input.userId, relation,
     status: 'accepted', score: result.score, strands: result.strands, result: toStored(result),
+    addressee_day_master: myChart.dayMaster.key,
   });
   // 이미 이어진 사이면 그대로 둔다
   if (inserted.error && inserted.error.code !== '23505') {
     return { ok: false, reason: 'failed', message: '실을 잇다가 막혔어. 잠시 뒤에 다시 해 줘.' };
   }
   return { ok: true };
+}
+
+/**
+ * 자기 사주를 펼친 뒤, 이미 이어진 관계의 점수를 저장된 두 사주로 다시 잰다.
+ * (로그인만 하고 이어진 사람은 맛보기에 넣은 생년월일로 잰 점수가 남아 있다)
+ */
+export async function refreshFriendships(userId: string): Promise<void> {
+  const admin = getAdminSupabase();
+  const myChart = await fullChart(admin, userId);
+  if (!myChart) return;
+  const { data } = await admin
+    .from('friendships')
+    .select('id, requester_id, addressee_id')
+    .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
+  for (const row of data ?? []) {
+    const iAmAddressee = row.addressee_id === userId;
+    const otherChart = await fullChart(admin, (iAmAddressee ? row.requester_id : row.addressee_id) as string);
+    if (!otherChart) continue;
+    const result = iAmAddressee
+      ? calculateFriendCompatibility(otherChart, myChart)
+      : calculateFriendCompatibility(myChart, otherChart);
+    await admin
+      .from('friendships')
+      .update({
+        score: result.score, strands: result.strands, result: toStored(result),
+        ...(iAmAddressee ? { addressee_day_master: myChart.dayMaster.key } : {}),
+      })
+      .eq('id', row.id as string);
+  }
 }
 
 export async function isConnected(supabase: SupabaseClient, userId: string, otherId: string): Promise<boolean> {
@@ -269,14 +373,15 @@ export interface FriendItem extends PersonCard {
 export async function listFriends(supabase: SupabaseClient, userId: string): Promise<FriendItem[]> {
   const { data } = await supabase
     .from('friendships')
-    .select('id, requester_id, addressee_id, relation, score, strands, result, created_at')
+    .select('id, requester_id, addressee_id, relation, score, strands, result, addressee_day_master, created_at')
     .eq('status', 'accepted')
     .order('created_at', { ascending: false });
 
   const items: FriendItem[] = [];
   for (const row of data ?? []) {
-    const otherId = (row.requester_id === userId ? row.addressee_id : row.requester_id) as string;
-    const card = await personCard(otherId);
+    const otherIsAddressee = row.requester_id === userId;
+    const otherId = (otherIsAddressee ? row.addressee_id : row.requester_id) as string;
+    const card = await personCard(otherId, otherIsAddressee ? (row.addressee_day_master as string | null) : null);
     if (!card) continue;
     const relation = row.relation as Relation;
     const strands = row.strands as FriendItem['strands'];

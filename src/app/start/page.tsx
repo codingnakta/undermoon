@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { APP_NAME, APP_NAME_HANJA } from '@/config/app';
 import { ASSETS } from '@/lib/assets';
+import { loadStartPrefill, type StartPrefill } from '@/lib/data/friends';
 import { getCurrentUser } from '@/lib/supabase/server';
 import { StartForm } from './StartForm';
 
@@ -12,9 +13,12 @@ export const metadata: Metadata = { title: `정보 입력 · ${APP_NAME}` };
 export default async function StartPage() {
   // 이미 사주를 만든 계정이면 바로 결과로 보낸다 (한 계정에 사주 하나)
   const { supabase, user } = await getCurrentUser();
+  let prefill: StartPrefill | null = null;
   if (user) {
     const { data } = await supabase.from('reports').select('id').eq('user_id', user.id).maybeSingle();
     if (data) redirect('/report/preview');
+    // 초대 링크로 들어와 이미 적은 별명과 생년월일은 다시 묻지 않는다
+    prefill = await loadStartPrefill(supabase, user.id);
   }
 
   return (
@@ -53,7 +57,7 @@ export default async function StartPage() {
 
       <div className="changsal -mt-8" aria-hidden="true" />
 
-      <StartForm />
+      <StartForm prefill={prefill} />
     </main>
   );
 }

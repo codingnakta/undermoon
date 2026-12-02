@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { EmblemMoon, PendingInvites, Strands } from '@/components/thread';
-import { TopBar, WolhaLine } from '@/components/ui';
+import { PrimaryLink, TopBar, WolhaLine } from '@/components/ui';
 import { relationLabel } from '@/lib/compat/one-liner';
 import type { FriendItem, PersonCard } from '@/lib/data/friends';
 import { InviteBox, type InviteLink } from './InviteBox';
 
 /** 친구 목록: 이어진 사람들의 문양, 관계, 점수. 초대 링크 만들기 */
 export function FriendsView({ me, friends, pending, invite }: {
-  me: { nickname: string; dayMasterLabel: string };
+  /** dayMasterLabel이 없으면 아직 자기 사주를 펼치지 않은 사람이다 */
+  me: { nickname: string; dayMasterLabel: string | null };
   friends: FriendItem[];
   pending: Array<{ token: string; sender: PersonCard }>;
   invite: InviteLink | null;
@@ -16,8 +17,8 @@ export function FriendsView({ me, friends, pending, invite }: {
     <main className="flex flex-col gap-8 px-6 pb-10 pt-6">
       <TopBar
         right={
-          <Link href="/report" className="text-brass underline underline-offset-4">
-            내 풀이
+          <Link href={me.dayMasterLabel ? '/report' : '/start'} className="text-brass underline underline-offset-4">
+            {me.dayMasterLabel ? '내 풀이' : '내 사주 펼치기'}
           </Link>
         }
       />
@@ -33,7 +34,9 @@ export function FriendsView({ me, friends, pending, invite }: {
       <WolhaLine face={friends.length > 0 ? 'warm' : 'smirk'}>
         {friends.length > 0
           ? `${me.nickname}, 네 실 끝에 이어진 사람들이야.`
-          : `${me.nickname}, 아직 이어진 실이 없어. 궁금한 사람한테 한 가닥 보내 봐.`}
+          : me.dayMasterLabel
+            ? `${me.nickname}, 아직 이어진 실이 없어. 궁금한 사람한테 한 가닥 보내 봐.`
+            : `${me.nickname}, 아직 이어진 실이 없어.`}
       </WolhaLine>
 
       {pending.length > 0 && (
@@ -43,7 +46,19 @@ export function FriendsView({ me, friends, pending, invite }: {
         </section>
       )}
 
-      <InviteBox initial={invite} dayMasterLabel={me.dayMasterLabel} />
+      {me.dayMasterLabel ? (
+        <InviteBox initial={invite} dayMasterLabel={me.dayMasterLabel} />
+      ) : (
+        <section className="flex flex-col gap-4 rounded-[18px] border border-brass/60 px-5 py-5" aria-label="내 사주 펼치기">
+          <div className="flex flex-col gap-1.5">
+            <h2 className="m-0 font-display text-[20px] font-normal text-moon">네 사주도 펼쳐 볼까</h2>
+            <p className="m-0 text-[13px] leading-[1.65] text-mist">
+              사주를 펼치면 너도 실을 보낼 수 있고, 둘의 전체 궁합도 열려. 별명과 생년월일은 이미 적어 둔 걸 쓸게.
+            </p>
+          </div>
+          <PrimaryLink href="/start">내 사주 펼쳐 보기</PrimaryLink>
+        </section>
+      )}
 
       {friends.length > 0 && (
         <section className="flex flex-col" aria-label="이어진 사람들">

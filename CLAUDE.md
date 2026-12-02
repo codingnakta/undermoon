@@ -29,7 +29,7 @@
 - `npm run dev` — 개발 서버
 - `npm run build` — 빌드
 - `ENABLE_DEV_PAGES=1 npm run dev` 후 `/dev/report` — 견본 글로 전체 리포트 화면 보기 (`?upto=3`이면 쓰는 중 모습)
-- 같은 방식으로 `/dev/friends?view=friends|invite|result` — 친구 목록, 초대 링크, 궁합 맛보기 화면 보기 (`&state=guest|needs-login|can-connect|connected`)
+- 같은 방식으로 `/dev/friends?view=friends|invite|result` — 친구 목록, 초대 링크, 궁합 맛보기 화면 보기 (`&state=needs-login|can-connect|connected`, `view=start`는 미리 채워진 정보 입력)
 - `npm test` — 테스트
 - `npm run typecheck` — 타입 검사
 - `npm run rarity:build` — 희귀도 빈도표 다시 만들기
@@ -46,7 +46,7 @@
 - 5단계 결제와 전체 풀이: 코드 완료. 가격이 0원이라 결제 창 없이 연다(`POST /api/report/unlock`). 토스 결제는 가격을 정할 때 붙인다
 - 추가 기능(기획서 밖): 인연의 초상 두 장, 행운의 색과 물건, 갈무리, 분량 늘린 지시문. 코드 완료
 - **실제 모델로 확인하지 못한 것**: 2~9장 글 생성, 초상 그림 생성. 이 작업 환경에 쓸 수 있는 키가 없었다. 배포 환경에서 처음 돌아간다
-- 6단계 초대, 친구, 궁합 맛보기: 코드 완료. 테이블과 접근 규칙을 적용하고 검증함 (`/friends`, `/invite/[token]`, `/invite/[token]/result`). 링크 만들기부터 잇기까지의 실제 흐름은 배포 환경에서 처음 돌아간다
+- 6단계 초대, 친구, 궁합 맛보기: 코드 완료. 테이블과 접근 규칙을 적용하고 검증함 (`/friends`, `/invite/[token]`, `/invite/[token]/result`). 받은 사람은 점수를 본 뒤 로그인만 하면 이어지고, 맛보기 때 적은 별명과 생년월일은 `/start`에 미리 채워진다. 링크 만들기부터 잇기까지의 실제 흐름은 배포 환경에서 돌아간다
 - 7단계 궁합 리포트: 시작 전
 
 ## 구조

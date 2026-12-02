@@ -12,12 +12,13 @@ const FACE_BY_STRANDS: Record<CompatPreview['strands'], WolhaFace> = {
 };
 
 /** 궁합 맛보기: 점수, 실 가닥 수, 한 줄 평 */
-export function ResultView({ token, sender, me, preview, state, loginResult }: {
+export function ResultView({ token, sender, me, preview, state, hasReport, loginResult }: {
   token: string;
   sender: ThreadPerson;
   me: ThreadPerson;
   preview: CompatPreview;
   state: ResultState;
+  hasReport: boolean;
   loginResult: 'exists' | 'failed' | null;
 }) {
   return (
@@ -33,7 +34,7 @@ export function ResultView({ token, sender, me, preview, state, loginResult }: {
 
       <div className="changsal" aria-hidden="true" />
 
-      <ResultActions token={token} state={state} senderName={sender.nickname} loginResult={loginResult} />
+      <ResultActions token={token} state={state} hasReport={hasReport} senderName={sender.nickname} loginResult={loginResult} />
 
       <div className="flex flex-col items-center gap-3">
         {state !== 'connected' && (

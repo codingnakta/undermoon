@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { submitInvitePreviewAction } from '@/app/friends/actions';
 import { PrimaryButton } from '@/components/ui';
+import { NICKNAME_MAX_LENGTH } from '@/config/app';
 import { RELATIONS, type Relation } from '@/lib/compat/one-liner';
 import { josa } from '@/lib/josa';
 import { ensureSession } from '@/lib/supabase/browser';
@@ -13,12 +14,23 @@ const inputClass =
 const choiceClass =
   'flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full border border-brass/60 text-[15px] text-moon transition-colors has-[:checked]:border-moon has-[:checked]:bg-moon has-[:checked]:text-ground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brass';
 
-/** 초대받은 사람이 넣는 것: 생년월일과 어떤 사이인지. 자기 사주가 이미 있으면 사이만 고른다 */
-export function InviteForm({ token, needsBirth, senderName }: { token: string; needsBirth: boolean; senderName: string }) {
+/**
+ * 초대받은 사람이 넣는 것: 별명, 생년월일, 어떤 사이인지.
+ * 자기 사주가 이미 있으면 사이만 고른다. 한 번 잰 사람이 다시 올 때는 생년월일을 다시 받지 않는다.
+ */
+export function InviteForm({ token, needsBirth, needsNickname, initialNickname = '', senderName }: {
+  token: string;
+  needsBirth: boolean;
+  /** 프로필이 없는 사람에게만 별명을 받는다 (이은 뒤 상대의 목록에 뜨는 이름) */
+  needsNickname: boolean;
+  initialNickname?: string;
+  senderName: string;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [nickname, setNickname] = useState(initialNickname);
   const [calendar, setCalendar] = useState<'solar' | 'lunar'>('solar');
   const [isLeapMonth, setIsLeapMonth] = useState(false);
   const [year, setYear] = useState('');
@@ -29,6 +41,7 @@ export function InviteForm({ token, needsBirth, senderName }: { token: string; n
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (needsNickname && !nickname.trim()) return setError('뭐라고 부르면 될지 알려 줘.');
     if (needsBirth && (!year || !month || !day)) return setError('생년월일을 모두 적어 줘.');
     if (!relation) return setError('어떤 사이인지 골라 줘.');
     setError(null);
@@ -38,6 +51,7 @@ export function InviteForm({ token, needsBirth, senderName }: { token: string; n
       if (!session.ok) return setError(session.message);
       const result = await submitInvitePreviewAction(token, {
         relation,
+        nickname: needsNickname ? nickname : null,
         birth: needsBirth
           ? { calendar, year: Number(year), month: Number(month), day: Number(day), isLeapMonth: calendar === 'lunar' && isLeapMonth }
           : null,
@@ -50,6 +64,23 @@ export function InviteForm({ token, needsBirth, senderName }: { token: string; n
 
   return (
     <form onSubmit={onSubmit} onChange={() => error && setError(null)} noValidate className="flex flex-col gap-8">
+      {needsNickname && (
+        <div className="flex flex-col gap-3">
+          <label htmlFor="guest-nickname" className="font-display text-lg tracking-[1px] text-brass">
+            뭐라고 부를까
+          </label>
+          <input
+            id="guest-nickname"
+            autoComplete="nickname"
+            maxLength={NICKNAME_MAX_LENGTH}
+            placeholder="별명"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            className="w-full border-0 border-b border-brass/60 bg-transparent px-0 py-2 text-lg text-moon placeholder:text-mist/50 focus:border-moon focus:outline-none"
+          />
+        </div>
+      )}
+
       {needsBirth && (
         <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
           <legend className="mb-3 p-0 font-display text-lg tracking-[1px] text-brass">네가 태어난 날</legend>

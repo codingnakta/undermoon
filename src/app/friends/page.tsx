@@ -23,9 +23,10 @@ export default async function FriendsPage() {
       .limit(1)
       .maybeSingle(),
   ]);
-  if (!profile.data || !chart.data) redirect('/start');
   // 실을 보내고 잇는 것은 구글 로그인을 한 뒤부터다
-  if (user.is_anonymous) redirect('/report/preview');
+  if (user.is_anonymous) redirect(chart.data ? '/report/preview' : '/start');
+  // 로그인만 하고 이어진 사람은 프로필은 있고 사주는 아직 없다. 목록은 보여 주고, 실을 보내는 것만 사주를 펼친 뒤로 미룬다
+  if (!profile.data) redirect('/start');
 
   let friends: FriendItem[] = [];
   let pending: Array<{ token: string; sender: PersonCard }> = [];
@@ -38,7 +39,10 @@ export default async function FriendsPage() {
 
   return (
     <FriendsView
-      me={{ nickname: profile.data.nickname as string, dayMasterLabel: dayMasterLabelOf(chart.data.day_master as string) }}
+      me={{
+        nickname: profile.data.nickname as string,
+        dayMasterLabel: chart.data ? dayMasterLabelOf(chart.data.day_master as string) : null,
+      }}
       friends={friends}
       pending={pending}
       invite={invite.data ? { token: invite.data.token as string, expiresAt: invite.data.expires_at as string } : null}

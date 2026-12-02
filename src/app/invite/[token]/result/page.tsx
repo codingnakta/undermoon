@@ -49,25 +49,21 @@ export default async function InviteResultPage({ params, searchParams }: {
     }
   }
 
-  const state: ResultState = connected
-    ? 'connected'
-    : !report.data
-      ? 'guest'
-      : user.is_anonymous
-        ? 'needs-login'
-        : 'can-connect';
+  // 자기 사주는 펼치지 않았어도 로그인만 하면 이을 수 있다
+  const state: ResultState = connected ? 'connected' : user.is_anonymous ? 'needs-login' : 'can-connect';
 
   return (
     <ResultView
       token={token}
       sender={card.sender}
       me={{
-        nickname: (profile.data?.nickname as string | undefined) ?? '나',
+        nickname: (profile.data?.nickname as string | undefined) ?? preview.guestNickname ?? '나',
         dayMasterKey: preview.guestDayMasterKey,
         dayMasterLabel: preview.guestDayMasterLabel,
       }}
       preview={preview}
       state={state}
+      hasReport={Boolean(report.data)}
       loginResult={login === 'exists' || login === 'failed' ? login : null}
     />
   );

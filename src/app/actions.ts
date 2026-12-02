@@ -1,5 +1,6 @@
 'use server';
 
+import { refreshFriendships } from '@/lib/data/friends';
 import { createReport } from '@/lib/data/report';
 import { validateStartForm, type StartForm, type StartFormField } from '@/lib/start-form';
 import { AdminNotConfiguredError, getCurrentUser } from '@/lib/supabase/server';
@@ -23,8 +24,17 @@ export async function submitStartForm(form: StartForm): Promise<StartResult> {
 
   try {
     const created = await createReport(supabase, user.id, checked);
+    if (created.ok) {
+      // 로그인만 하고 먼저 이어 둔 사람이면, 이제 생긴 사주로 그 점수를 다시 잰다
+      try {
+        await refreshFriendships(user.id);
+      } catch (error) {
+        console.error('[start] 이어진 관계의 점수를 다시 재지 못함', error);
+      }
+      return { ok: true };
+    }
     // 이미 사주가 있는 계정이면 새로 만들지 않고 있는 것을 보여 준다
-    if (created.ok || created.reason === 'exists') return { ok: true };
+    if (created.reason === 'exists') return { ok: true };
     return { ok: false, field: 'form', message: '저장하다가 막혔어. 잠시 뒤에 다시 해 줘.' };
   } catch (error) {
     if (error instanceof AdminNotConfiguredError) {

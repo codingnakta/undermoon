@@ -59,19 +59,22 @@ function NumberBox({ id, label, value, onChange, placeholder, maxLength, disable
   );
 }
 
-export function StartForm() {
+export function StartForm({ prefill = null }: {
+  /** 초대 화면에서 이미 적은 별명과 생년월일. 있으면 채워 둔다 (고칠 수 있다) */
+  prefill?: { nickname: string | null; birth: { calendar: 'solar' | 'lunar'; year: number; month: number; day: number; isLeapMonth: boolean } | null } | null;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   // 글자를 뽑은 뒤 다음 화면이 뜰 때까지도 버튼을 잠가 둔다
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<ErrorState>(null);
 
-  const [nickname, setNickname] = useState('');
-  const [calendar, setCalendar] = useState<'solar' | 'lunar'>('solar');
-  const [isLeapMonth, setIsLeapMonth] = useState(false);
-  const [year, setYear] = useState('');
-  const [month, setMonth] = useState('');
-  const [day, setDay] = useState('');
+  const [nickname, setNickname] = useState(prefill?.nickname ?? '');
+  const [calendar, setCalendar] = useState<'solar' | 'lunar'>(prefill?.birth?.calendar ?? 'solar');
+  const [isLeapMonth, setIsLeapMonth] = useState(prefill?.birth?.isLeapMonth ?? false);
+  const [year, setYear] = useState(prefill?.birth ? String(prefill.birth.year) : '');
+  const [month, setMonth] = useState(prefill?.birth ? String(prefill.birth.month) : '');
+  const [day, setDay] = useState(prefill?.birth ? String(prefill.birth.day) : '');
   const [hourUnknown, setHourUnknown] = useState(false);
   const [hour, setHour] = useState('');
   const [minute, setMinute] = useState('');
@@ -128,6 +131,11 @@ export function StartForm() {
 
   return (
     <form onSubmit={onSubmit} onChange={() => error && setError(null)} noValidate className="flex flex-col gap-9">
+      {prefill?.birth && (
+        <p className="m-0 rounded-[12px] border border-brass/50 px-4 py-3 text-[14px] leading-[1.6] text-moon">
+          아까 적어 준 별명과 생년월일은 채워 뒀어. 태어난 시간과 나머지만 알려 줘.
+        </p>
+      )}
       <Field label="뭐라고 부를까" error={errorFor('nickname')}>
         <input
           id="nickname"

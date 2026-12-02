@@ -7,13 +7,16 @@ import { josa } from '@/lib/josa';
 import { InviteForm } from './InviteForm';
 
 /** 초대 링크로 들어온 화면. 자료는 page.tsx가 읽어서 넘긴다 */
-export function InviteView({ token, card, isSelf, hasChart }: {
+export function InviteView({ token, card, isSelf, needsBirth, needsNickname, initialNickname }: {
   token: string;
   card: InviteCard;
   /** 링크를 만든 본인이 연 경우 */
   isSelf: boolean;
-  /** 자기 사주가 이미 있는 사람은 생년월일을 다시 묻지 않는다 */
-  hasChart: boolean;
+  /** 자기 사주가 있거나 이미 한 번 잰 사람에게는 생년월일을 다시 묻지 않는다 */
+  needsBirth: boolean;
+  /** 프로필이 없는 사람에게만 별명을 받는다 */
+  needsNickname: boolean;
+  initialNickname?: string;
 }) {
   return (
     <main className="flex flex-col gap-8 px-6 pb-10 pt-6">
@@ -60,7 +63,13 @@ export function InviteView({ token, card, isSelf, hasChart }: {
             </div>
           </div>
           <div className="changsal" aria-hidden="true" />
-          <InviteForm token={token} needsBirth={!hasChart} senderName={card.sender.nickname} />
+          <InviteForm
+            token={token}
+            needsBirth={needsBirth}
+            needsNickname={needsNickname}
+            initialNickname={initialNickname}
+            senderName={card.sender.nickname}
+          />
         </>
       )}
 
