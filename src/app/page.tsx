@@ -54,7 +54,7 @@ export default function LandingPage() {
 
         <div className="mt-auto flex flex-col gap-3 pt-2">
           <PrimaryLink href="/start">내 사주 펼쳐 보기</PrimaryLink>
-          <p className="m-0 text-center text-[13px] text-mist">여덟 글자와 「나라는 사람」까지는 그냥 보여 줄게</p>
+          <p className="m-0 text-center text-[13px] text-mist">여덟 글자까지는 그냥 보여 줄게</p>
         </div>
         <SiteFooter className="pt-3" />
       </div>

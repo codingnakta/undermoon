@@ -128,16 +128,15 @@ describe('프롬프트', () => {
     expect(buildInstruction(9)).toContain('장난기를 빼고');
   });
 
-  it('무료 챕터(0, 1)의 지시가 있다', () => {
-    expect(FREE_CHAPTER_NOS).toEqual([0, 1]);
-    for (const no of FREE_CHAPTER_NOS) expect(buildInstruction(no)).toContain(`[${no}장`);
+  it('고칠 점을 지시에 덧붙이고, 없는 장은 거절한다', () => {
     expect(buildInstruction(1, { retryNote: '문단 수가 3개가 아님' })).toContain('고칠 점: 문단 수가 3개가 아님');
     expect(() => buildInstruction(99)).toThrow();
   });
 
-  it('챕터는 열 개이고 0~1만 무료다', () => {
+  it('챕터는 열 개이고 무료로 쓰는 장은 없다', () => {
     expect(CHAPTERS).toHaveLength(10);
-    expect(CHAPTERS.filter((c) => c.free).map((c) => c.title)).toEqual(['프롤로그', '나라는 사람']);
+    expect(CHAPTERS.filter((c) => c.free)).toEqual([]);
+    expect(FREE_CHAPTER_NOS).toEqual([]);
     expect(CHAPTERS[7]!.title).toBe('2027년');
   });
 });

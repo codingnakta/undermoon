@@ -9,7 +9,7 @@ import { toChartDetailView, toChartView } from '@/lib/chart-view';
 import type { MyReport } from '@/lib/data/report';
 import { describePortrait, pickPortraits, PORTRAIT_TITLE } from '@/lib/portrait/spec';
 import { calculateSaju } from '@/lib/saju';
-import { SAMPLE_CHAPTERS, SAMPLE_QUESTIONS } from './sample';
+import { SAMPLE_CHAPTERS, SAMPLE_QUESTIONS } from '@/lib/report/sample';
 
 export const dynamic = 'force-dynamic';
 

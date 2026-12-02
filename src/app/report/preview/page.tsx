@@ -7,7 +7,7 @@ import { loadMyReport } from '@/lib/data/report';
 import { AdminNotConfiguredError, getCurrentUser } from '@/lib/supabase/server';
 import { PreviewView } from './PreviewView';
 
-export const metadata: Metadata = { title: `무료 맛보기 · ${APP_NAME}` };
+export const metadata: Metadata = { title: `네 여덟 글자 · ${APP_NAME}` };
 
 export default async function PreviewPage({ searchParams }: { searchParams: Promise<{ login?: string; paid?: string }> }) {
   const { supabase, user } = await getCurrentUser();
@@ -15,7 +15,7 @@ export default async function PreviewPage({ searchParams }: { searchParams: Prom
 
   const report = await loadMyReport(supabase, user.id, Boolean(user.is_anonymous));
   if (!report) redirect('/start');
-  // 이미 남은 장을 연 계정이면 전체 리포트로 보낸다
+  // 이미 결제한 계정이면 풀이로 보낸다
   if (!report.isAnonymous && report.hasPaid) redirect('/report');
 
   // 초대 링크로 들어와 맛보기를 본 사람이면, 그 실로 돌아가는 길을 보여 준다

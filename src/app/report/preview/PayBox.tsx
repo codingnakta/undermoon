@@ -24,7 +24,7 @@ const CHECK_MS = 2000;
 const CHECK_LIMIT = 25;
 
 /**
- * 결제하고 남은 여덟 장 펼치기.
+ * 결제하고 풀이 열 장 펼치기.
  * 휴대폰 번호는 결제 대행사(PayApp)의 결제요청에 꼭 필요한 값이라 여기서 받고, 저장하지 않는다.
  * 결제 화면은 PayApp의 것이고, 결제가 끝나면 이 화면으로 돌아온다.
  */
@@ -113,7 +113,7 @@ export function PayBox({ payment, returned }: {
       )}
 
       <div className="flex items-baseline justify-between border-y border-moon/15 py-3.5">
-        <span className="text-sm text-mist">남은 여덟 장 전체</span>
+        <span className="text-sm text-mist">풀이 열 장 · 인연의 초상 두 장</span>
         <span className="flex items-baseline gap-2.5">
           {discounted && (
             <>
@@ -157,7 +157,11 @@ export function PayBox({ payment, returned }: {
           className="mt-[3px] size-4 shrink-0 accent-[#efeae0]"
         />
         <span>
-          결제하면 바로 풀이를 쓰기 시작하며, 쓰기 시작한 뒤에는 환불되지 않는 것에 동의합니다.{' '}
+          결제하면 바로 풀이를 쓰기 시작하며, 쓰기 시작한 뒤에는 환불되지 않는 것에 동의합니다. 풀이가 어떤 글인지는{' '}
+          <Link href="/sample" target="_blank" rel="noopener" className="text-brass underline underline-offset-4">
+            견본
+          </Link>
+          에서 미리 볼 수 있습니다.{' '}
           <Link href="/refund" target="_blank" rel="noopener" className="text-brass underline underline-offset-4">
             환불 규정 보기
           </Link>
@@ -180,7 +184,7 @@ export function PayBox({ payment, returned }: {
           </span>
         )}
       </PrimaryButton>
-      <p className="m-0 text-center text-[13px] text-mist">결제가 끝나면 여덟 장을 쓰는 데 2~3분쯤 걸립니다.</p>
+      <p className="m-0 text-center text-[13px] text-mist">결제가 끝나면 열 장을 쓰는 데 3분쯤 걸립니다.</p>
 
       {error && (
         <p role="alert" className="m-0 text-center text-sm text-thread-soft">

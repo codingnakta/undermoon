@@ -1,30 +1,31 @@
 'use client';
 
-import { SiteFooter } from '@/components/legal';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ChapterResponse } from '@/app/api/report/chapter/route';
+import { useState } from 'react';
 import type { UnlockResponse } from '@/app/api/report/unlock/route';
+import { SiteFooter } from '@/components/legal';
 import { PillarScrolls } from '@/components/PillarScrolls';
-import { Headline, Paragraphs, WritingLines } from '@/components/report-parts';
 import { PendingInvites } from '@/components/thread';
-import { ChapterHeading, PrimaryButton, WolhaLine } from '@/components/ui';
+import { ChapterHeading, PrimaryButton, SecondaryLink, WolhaLine } from '@/components/ui';
 import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
 import type { PersonCard } from '@/lib/data/friends';
 import type { MyReport } from '@/lib/data/report';
-import { CHAPTERS, FREE_CHAPTER_NOS } from '@/lib/report/chapters';
-import type { ChapterContent } from '@/lib/report/schema';
+import { CHAPTERS } from '@/lib/report/chapters';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
 import { PayBox, type PaymentInfo } from './PayBox';
 
 const ELEMENT_HANJA = { wood: '木', fire: '火', earth: '土', metal: '金', water: '水' } as const;
 
-type Chapters = Record<number, ChapterContent>;
-
 const linkClass =
   'cursor-pointer border-0 bg-transparent p-0 text-center font-[inherit] text-[15px] text-brass underline underline-offset-4';
 
+/**
+ * 결제 전 화면. 코드가 계산한 것(여덟 글자, 일간, 희귀도)만 보여 준다.
+ *
+ * 여기서는 풀이 글을 쓰지 않는다. 풀이 열 장은 모두 결제한 뒤에 쓴다 (사용자 결정, 2026-12-02).
+ * 그래서 결제하지 않는 방문자에게는 모델 비용이 들지 않는다. 풀이가 어떤 글인지는 견본(/sample)으로 보여 준다.
+ */
 export function PreviewView({ report, loginResult, pendingInvites = [], payment = { price: 0, ready: false }, paidReturn = false }: {
   report: MyReport;
   loginResult: 'exists' | 'failed' | null;
@@ -36,52 +37,15 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
   paidReturn?: boolean;
 }) {
   const router = useRouter();
-  const [chapters, setChapters] = useState<Chapters>(report.chapters);
-  const [writing, setWriting] = useState<number | null>(null);
-  const [error, setError] = useState<{ message: string; retryable: boolean } | null>(null);
   /** 누른 버튼. 다음 화면이 뜰 때까지 그 버튼에 도는 표시를 두고 나머지도 잠근다 */
-  const [busy, setBusyKind] = useState<'google' | 'unlock' | 'leave' | 'write' | null>(null);
-  const started = useRef(false);
-
-  const write = useCallback(async (done: Chapters) => {
-    setError(null);
-    let acc = done;
-    for (const chapterNo of FREE_CHAPTER_NOS) {
-      if (acc[chapterNo]) continue;
-      setWriting(chapterNo);
-      let result: ChapterResponse;
-      try {
-        const response = await fetch('/api/report/chapter', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chapterNo }),
-        });
-        result = (await response.json()) as ChapterResponse;
-      } catch {
-        result = { ok: false, message: '연결이 끊겼어. 한 번 더 해 볼까.', retryable: true };
-      }
-      if (!result.ok) {
-        setWriting(null);
-        setError(result);
-        return;
-      }
-      acc = { ...acc, [chapterNo]: result.content };
-      setChapters(acc);
-    }
-    setWriting(null);
-  }, []);
-
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    void write(report.chapters);
-  }, [report.chapters, write]);
+  const [busy, setBusyKind] = useState<'google' | 'unlock' | 'leave' | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // 돌아오는 주소는 Supabase의 Redirect URLs에 등록한 것과 글자까지 같아야 한다.
   // 그래서 뒤에 아무것도 붙이지 않는다 (콜백은 기본으로 /report/preview로 보낸다).
   const callbackUrl = () => `${window.location.origin}/auth/callback`;
 
-  /** 익명 계정에 구글 계정을 이어 붙인다. 지금까지의 사주와 글이 그대로 남는다 */
+  /** 익명 계정에 구글 계정을 이어 붙인다. 지금까지의 사주가 그대로 남는다 */
   async function linkGoogle() {
     setBusyKind('google');
     const { error: linkError } = await getBrowserSupabase().auth.linkIdentity({
@@ -90,7 +54,7 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
     });
     if (linkError) {
       setBusyKind(null);
-      setError({ message: '구글 로그인을 열지 못했어. 잠시 뒤에 다시 해 줘.', retryable: false });
+      setError('구글 로그인을 열지 못했어. 잠시 뒤에 다시 해 줘.');
     }
   }
 
@@ -103,11 +67,11 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
     });
     if (signInError) {
       setBusyKind(null);
-      setError({ message: '구글 로그인을 열지 못했어. 잠시 뒤에 다시 해 줘.', retryable: false });
+      setError('구글 로그인을 열지 못했어. 잠시 뒤에 다시 해 줘.');
     }
   }
 
-  /** 남은 여덟 장을 열고 전체 리포트로 간다 */
+  /** 가격이 0원일 때: 결제 없이 풀이를 열고 풀이 화면으로 간다 */
   async function unlock() {
     setBusyKind('unlock');
     setError(null);
@@ -120,7 +84,7 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
     }
     if (!result.ok) {
       setBusyKind(null);
-      setError({ message: result.message, retryable: false });
+      setError(result.message);
       return;
     }
     router.push('/report');
@@ -136,25 +100,17 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
 
   const { nickname, chart } = report;
   const dm = chart.dayMaster;
-  const prologue = chapters[0];
-  const self = chapters[1];
-  const allDone = FREE_CHAPTER_NOS.every((no) => chapters[no]);
-  const locked = CHAPTERS.filter((c) => !c.free);
+  const emblem = ILGAN_EMBLEM[dm.key] ?? '';
 
   return (
     <main className="flex flex-col gap-8 px-6 pb-10 pt-7">
       <PendingInvites items={pendingInvites} />
 
-      <ChapterHeading mark="서 序" title="프롤로그" />
+      <ChapterHeading mark="여덟 글자" title="네 사주" />
 
-      {prologue ? (
-        <div className="rise flex flex-col gap-6">
-          <WolhaLine face={prologue.face}>{prologue.opening}</WolhaLine>
-          <Headline>{prologue.headline}</Headline>
-        </div>
-      ) : (
-        <WolhaLine face="serious">잠깐만, {nickname}. 네 글자를 읽는 중이야.</WolhaLine>
-      )}
+      <WolhaLine face="smirk">
+        {nickname}, 네 여덟 글자를 뽑았어. 여기까지는 그냥 보여 줄게. 이 글자들이 무슨 말을 하는지는 펼쳐야 들을 수 있어.
+      </WolhaLine>
 
       <PillarScrolls chart={chart} />
 
@@ -166,17 +122,11 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
         </ul>
       )}
 
-      {prologue ? <Paragraphs items={prologue.paragraphs} /> : writing === 0 && <WritingLines label="월하가 프롤로그를 쓰는 중" />}
-
-      <ChapterHeading mark="일 一" title="나라는 사람" />
-
-      {self && <WolhaLine face={self.face}>{self.opening}</WolhaLine>}
-
       <div className="flex flex-col items-center gap-[18px]">
         <div className="moon flex size-[188px] items-center justify-center rounded-full">
           <Image
             src={ASSETS.ilgan(dm.key)}
-            alt={`${dm.label}의 문양, ${ILGAN_EMBLEM[dm.key] ?? ''}`}
+            alt={`${dm.label}의 문양, ${emblem}`}
             width={300}
             height={300}
             className={dm.key === 'im-su' ? 'size-[168px]' : 'size-[150px]'}
@@ -191,76 +141,45 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
               {ELEMENT_HANJA[dm.element]}
             </span>
           </p>
-          {self && <p className="rise m-0 text-base leading-[1.6] text-moon">{self.headline}</p>}
+          {emblem && <p className="m-0 text-[15px] text-mist">문양은 {emblem}</p>}
         </div>
       </div>
 
-      {self ? (
-        <>
-          <Paragraphs items={self.paragraphs} />
-          <ul className="m-0 flex list-none flex-wrap justify-center gap-2 p-0">
-            {self.keywords.map((k, i) => (
-              <li
-                key={k}
-                className={`rounded-full border px-3.5 py-1.5 text-sm ${
-                  i === self.keywords.length - 1 ? 'border-thread-soft text-thread-soft' : 'border-brass text-moon'
-                }`}
-              >
-                {k}
-              </li>
-            ))}
-          </ul>
-          <div className="flex items-center justify-between border-y border-moon/15 py-3.5 text-sm">
-            <span className="text-mist">오행 구성의 희귀도</span>
-            <span className="text-moon">{chart.rarity.label}</span>
-          </div>
-        </>
-      ) : (
-        writing !== null && (
-          <WritingLines label={writing === 1 ? '월하가 「나라는 사람」을 쓰는 중' : '프롤로그 다음에 이어서 쓸게'} />
-        )
-      )}
+      <div className="flex items-center justify-between border-y border-moon/15 py-3.5 text-sm">
+        <span className="text-mist">오행 구성의 희귀도</span>
+        <span className="text-moon">{chart.rarity.label}</span>
+      </div>
 
-      {error && (
-        <div className="flex flex-col gap-3" role="alert">
-          <p className="m-0 text-center text-[15px] text-thread-soft">{error.message}</p>
-          {error.retryable && (
-            <PrimaryButton type="button" onClick={() => void write(chapters)}>
-              다시 쓰기
-            </PrimaryButton>
-          )}
+      <div className="flex flex-col gap-0">
+        <div className="changsal" aria-hidden="true" />
+        <div className="flex items-baseline justify-between pb-1.5 pt-3">
+          <h2 className="m-0 font-display text-lg font-normal tracking-[2px] text-brass">펼칠 이야기</h2>
+          <span className="text-[13px] text-mist">열 장 · 인연의 초상 두 장</span>
         </div>
-      )}
-
-      {allDone && (
-        <div className="rise flex flex-col gap-0">
-          <div className="changsal" aria-hidden="true" />
-          <div className="flex items-baseline justify-between pb-1.5 pt-3">
-            <h2 className="m-0 font-display text-lg font-normal tracking-[2px] text-brass">남은 이야기</h2>
-            <span className="text-[13px] text-mist">여덟 장</span>
-          </div>
-          <ul className="m-0 list-none p-0">
-            {locked.map((c) => (
-              <li key={c.no} className="flex justify-between border-b border-moon/15 px-0.5 py-[11px] text-[15px] text-mist">
-                <span>
-                  <span className="inline-block w-[30px] font-hanja text-brass">{c.mark}</span>
-                  {c.title}
-                </span>
-                <span className="text-xs">잠김</span>
-              </li>
-            ))}
-          </ul>
+        <ul className="m-0 list-none p-0">
+          {CHAPTERS.map((c) => (
+            <li key={c.no} className="flex justify-between border-b border-moon/15 px-0.5 py-[11px] text-[15px] text-mist">
+              <span>
+                <span className="inline-block w-[30px] font-hanja text-brass">{c.mark}</span>
+                {c.title}
+              </span>
+              <span className="text-xs">잠김</span>
+            </li>
+          ))}
+        </ul>
+        <div className="pt-4">
+          <SecondaryLink href="/sample">풀이 견본 보기</SecondaryLink>
         </div>
-      )}
+      </div>
 
       <div className="flex flex-col gap-3 pt-2">
-        {allDone && report.isAnonymous && loginResult !== 'exists' && (
+        {report.isAnonymous && loginResult !== 'exists' && (
           <>
             <PrimaryButton type="button" onClick={() => void linkGoogle()} busy={busy === 'google'} disabled={busy !== null}>
-              {busy === 'google' ? '구글로 가는 중' : '구글로 이어서 보기'}
+              {busy === 'google' ? '구글로 가는 중' : '구글로 로그인하고 펼치기'}
             </PrimaryButton>
             <p className="m-0 text-center text-[13px] text-mist">
-              로그인하면 이 사주가 네 계정에 남고, 남은 여덟 장을 열 수 있어.
+              로그인하면 이 사주가 네 계정에 남고, 풀이를 펼칠 수 있어.
             </p>
           </>
         )}
@@ -282,17 +201,23 @@ export function PreviewView({ report, loginResult, pendingInvites = [], payment 
           </p>
         )}
 
-        {allDone && !report.isAnonymous && payment.price === 0 && (
+        {!report.isAnonymous && payment.price === 0 && (
           <>
             <PrimaryButton type="button" onClick={() => void unlock()} busy={busy === 'unlock'} disabled={busy !== null}>
-              {busy === 'unlock' ? '여는 중' : '남은 여덟 장 펼치기'}
+              {busy === 'unlock' ? '여는 중' : '사주 펼치기'}
             </PrimaryButton>
-            <p className="m-0 text-center text-[13px] text-mist">여덟 장을 다 쓰는 데 2~3분쯤 걸려.</p>
+            <p className="m-0 text-center text-[13px] text-mist">열 장을 다 쓰는 데 3분쯤 걸려.</p>
           </>
         )}
 
         {/* 가격이 정해져 있으면 결제를 거쳐 연다 */}
-        {allDone && !report.isAnonymous && payment.price > 0 && <PayBox payment={payment} returned={paidReturn} />}
+        {!report.isAnonymous && payment.price > 0 && <PayBox payment={payment} returned={paidReturn} />}
+
+        {error && (
+          <p role="alert" className="m-0 text-center text-[15px] text-thread-soft">
+            {error}
+          </p>
+        )}
 
         <button type="button" onClick={() => void leave()} disabled={busy !== null} aria-busy={busy === 'leave' || undefined} className={linkClass}>
           {busy === 'leave' ? '나가는 중…' : report.isAnonymous ? '다른 생년월일로 다시 보기' : '로그아웃'}

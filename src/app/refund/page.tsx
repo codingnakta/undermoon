@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { LegalPage, LegalSection } from '@/components/legal';
 import { APP_NAME, CONTACT_EMAIL } from '@/config/app';
 
@@ -18,7 +19,10 @@ export default function RefundPage() {
           결제를 마치고 풀이 화면이 열리면 곧바로 유료 풀이를 쓰기 시작합니다. 풀이를 쓰기 시작한 뒤에는 디지털콘텐츠의 제공이 개시된 것이어서
           「전자상거래 등에서의 소비자보호에 관한 법률」에 따라 청약철회가 제한되고, 환불되지 않습니다.
         </p>
-        <p>운영자는 결제 화면에서 이 내용을 알리고 동의를 받습니다. 무료로 제공하는 프롤로그와 「나라는 사람」으로 풀이의 내용과 말투를 미리 확인할 수 있습니다.</p>
+        <p>
+          운영자는 결제 화면에서 이 내용을 알리고 동의를 받습니다. 결제 전에 <Link href="/sample" className="text-brass underline underline-offset-4">풀이 견본</Link>으로
+          풀이의 내용과 말투를 미리 확인할 수 있습니다.
+        </p>
       </LegalSection>
 
       <LegalSection title="3. 풀이가 제대로 제공되지 않은 경우">
