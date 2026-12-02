@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { calculateSaju } from '@/lib/saju';
 import { buildFacts, RARITY_PHRASE } from '@/lib/report/facts';
-import { checkChapter } from '@/lib/report/guard';
+import { checkChapter, hasWrittenTone, TONE_PROBLEM } from '@/lib/report/guard';
+import { SAMPLE_CHAPTERS } from '@/lib/report/sample';
 import { buildContextBlock, buildInstruction, CHAPTER_INSTRUCTIONS, shapeFor, WOLHA_SYSTEM_PROMPT } from '@/lib/report/prompt';
 import { CHAPTERS, FREE_CHAPTER_NOS } from '@/lib/report/chapters';
 import type { ChapterContent } from '@/lib/report/schema';
@@ -21,6 +22,20 @@ const withText = (text: string): ChapterContent => ({ ...good, paragraphs: [text
 describe('표현 규칙 검사', () => {
   it('규칙을 지킨 글은 통과한다', () => {
     expect(checkChapter(good, shape)).toEqual({ ok: true, problems: [] });
+  });
+
+  it('"~다"로 끝나는 서술체로 쓴 글은 말투 문제로 걸린다', () => {
+    const written: ChapterContent = {
+      ...good,
+      paragraphs: ['너는 놋촛대 위의 촛불이다. 작은 불빛이지만 방 하나를 밝힌다.', '가을에 태어난 불이라 조금 서늘하다.', '다섯 기운을 고르게 갖췄다.'],
+    };
+    expect(checkChapter(written, shape).problems).toEqual([TONE_PROBLEM]);
+  });
+
+  it('견본 글은 모두 말하는 어미로 쓰여 있다', () => {
+    for (const chapter of Object.values(SAMPLE_CHAPTERS)) {
+      expect(hasWrittenTone([chapter.opening, ...chapter.paragraphs]), chapter.headline).toBe(false);
+    }
   });
 
   it.each([

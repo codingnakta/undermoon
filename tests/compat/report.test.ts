@@ -5,6 +5,7 @@ import { checkCompat } from '@/lib/compat/generate';
 import { RELATIONS } from '@/lib/compat/one-liner';
 import { buildCompatContext, buildCompatInstruction } from '@/lib/compat/prompt';
 import type { CompatContent } from '@/lib/compat/schema';
+import { acceptOnLastAttempt, TONE_PROBLEM, WRITTEN_TONE_LIMIT, writtenToneShare } from '@/lib/report/guard';
 import { BRANCHES, calculateFriendCompatibility, calculateSaju } from '@/lib/saju';
 
 const chart = (year: number, month: number, day: number, hour: number | null = null) =>
@@ -125,6 +126,29 @@ describe('궁합 풀이의 표현 규칙 검사', () => {
   it('조심할 것이 각자의 별명을 부르지 않으면 걸린다', () => {
     const bad = { ...good, caution: { ...good.caution, paragraphs: ['한 사람은 이걸 조심해.', '지안이 조심할 건 저거야.'] } };
     expect(checkCompat(bad, names).problems.join()).toContain('첫째 사람');
+  });
+
+  it('"~다"로 끝나는 서술체로 쓰면 걸린다', () => {
+    const written = [
+      '서하는 놋촛대 위의 촛불이고, 지안은 곧게 뻗은 소나무다. 나무가 불을 키우는 관계라서 불빛이 또렷해진다. 그래서 첫 느낌부터 기운이 난다고 느끼기 쉽다.',
+      '집안을 뜻하는 자리에서는 둘이 정면으로 부딪힌다. 다투고 나서도 결국 다시 마주 앉게 된다. 속은 같은 편이라는 걸 기억해 두면 된다.',
+      '둘이 같이 해 보면 좋은 건 손으로 만드는 일이다.',
+    ];
+    const bad = { ...good, meeting: { ...good.meeting, paragraphs: written } };
+    expect(checkCompat(bad, names).problems).toEqual([TONE_PROBLEM]);
+    // 말투만 어긋난 글은 마지막 시도에서 받아들이고, 다른 문제가 섞이면 받아들이지 않는다
+    expect(acceptOnLastAttempt(checkCompat(bad, names))).toBe(true);
+    const worse = { ...bad, relation: { ...good.relation, paragraphs: ['하나', '둘은 결혼한다.', '셋'] } };
+    expect(acceptOnLastAttempt(checkCompat(worse, names))).toBe(false);
+  });
+
+  it('말하는 어미로 쓴 글은 서술체로 보지 않는다', () => {
+    const spoken = [
+      '서하는 잘 벼린 칼이고 지안은 한낮의 해야. 해는 숨기는 게 없고 칼은 쉽게 뽑히지 않지. 불이 쇠를 달구는 사이라 지안 옆에 있으면 서하는 말이 많아지거든.',
+      '오래 본 사이는 다 그렇단다. 내가 장담한다. 그러니 걱정은 접어 둬.',
+    ];
+    expect(writtenToneShare(spoken)).toBeLessThan(WRITTEN_TONE_LIMIT);
+    expect(writtenToneShare([])).toBe(0);
   });
 
   it('관계의 끝이나 결혼을 단정하면 걸린다', () => {

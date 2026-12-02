@@ -3,7 +3,7 @@
  */
 import { addUsage, LlmError, ZERO_USAGE, type LlmProvider, type LlmUsage } from '@/lib/llm';
 import type { ChartFacts } from './facts';
-import { checkChapter } from './guard';
+import { acceptOnLastAttempt, checkChapter } from './guard';
 import { buildContextBlock, buildInstruction, CHAPTER_INSTRUCTIONS, shapeFor, WOLHA_SYSTEM_PROMPT } from './prompt';
 import { ChapterContentSchema, type ChapterContent } from './schema';
 
@@ -49,7 +49,9 @@ export async function generateChapter(
       keywords: result.data.keywords.map((k) => k.trim()),
     };
     const guard = checkChapter(content, shape);
-    if (guard.ok) return { chapterNo, content, model: result.model, usage, durationMs, attempts: attempt };
+    if (guard.ok || (attempt === MAX_ATTEMPTS && acceptOnLastAttempt(guard))) {
+      return { chapterNo, content, model: result.model, usage, durationMs, attempts: attempt };
+    }
     retryNote = guard.problems.join(' / ');
   }
   throw new LlmError('invalid_output', `표현 규칙에 맞는 글을 만들지 못했습니다: ${retryNote}`);

@@ -31,6 +31,38 @@ export interface GuardResult {
   problems: string[];
 }
 
+/** 서술체로 끝난 문장이 이 비율을 넘으면 말투가 틀어진 것으로 본다 */
+export const WRITTEN_TONE_LIMIT = 0.25;
+/** 고쳐 쓰라고 모델에게 돌려주는 말 */
+export const TONE_PROBLEM =
+  '책에 쓰는 서술체("~이다", "~한다", "~된다")로 끝난 문장이 많음. 마주 앉아 말하듯 "~야", "~거든", "~지", "~더라", "~잖아", "~네"로 끝낸다';
+
+const closers = /["'”’)\]]+$/;
+const endsWritten = (sentence: string) => /다[.!]?$/.test(sentence) && !/(단다|란다)[.!]?$/.test(sentence);
+
+/**
+ * 월하는 말하는 반말(해체)을 쓴다. "~다"로 끝나는 서술체는 같은 반말이어도 글처럼 읽힌다.
+ * 문단들에서 서술체로 끝난 문장의 비율을 잰다. "~단다", "~란다"는 말하는 어미라 세지 않는다.
+ */
+export function writtenToneShare(paragraphs: string[]): number {
+  const sentences = paragraphs
+    .flatMap((p) => p.split(/(?<=[.?!…])\s+/))
+    .map((s) => s.trim().replace(closers, ''))
+    .filter((s) => s.length > 0);
+  if (sentences.length === 0) return 0;
+  return sentences.filter(endsWritten).length / sentences.length;
+}
+
+export const hasWrittenTone = (paragraphs: string[]): boolean => writtenToneShare(paragraphs) > WRITTEN_TONE_LIMIT;
+
+/**
+ * 말투만 어긋난 글은 한 번 더 쓰게 하되, 마지막 시도에서는 받아들인다.
+ * 결제한 사람에게 글을 못 내주는 것보다 조금 딱딱한 글이 낫다.
+ */
+export function acceptOnLastAttempt(guard: GuardResult): boolean {
+  return guard.problems.length === 1 && guard.problems[0] === TONE_PROBLEM;
+}
+
 export function checkChapter(content: ChapterContent, shape: ChapterShape): GuardResult {
   const problems: string[] = [];
   const texts = [content.opening, content.headline, ...content.paragraphs, ...content.keywords];
@@ -54,5 +86,6 @@ export function checkChapter(content: ChapterContent, shape: ChapterShape): Guar
     const hit = joined.match(pattern);
     if (hit) problems.push(`${reason}: "${hit[0].trim()}"`);
   }
+  if (hasWrittenTone([content.opening, ...content.paragraphs])) problems.push(TONE_PROBLEM);
   return { ok: problems.length === 0, problems };
 }

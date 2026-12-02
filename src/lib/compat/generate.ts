@@ -3,7 +3,9 @@
  * 규칙을 어긴 글이 나오면 고칠 점을 알려 주고 한 번 더 쓴다.
  */
 import { addUsage, LlmError, ZERO_USAGE, type LlmProvider, type LlmUsage } from '@/lib/llm';
-import { BANNED_PATTERNS, DEFAULT_MAX_PARAGRAPH_LENGTH, type GuardResult } from '@/lib/report/guard';
+import {
+  acceptOnLastAttempt, BANNED_PATTERNS, DEFAULT_MAX_PARAGRAPH_LENGTH, hasWrittenTone, TONE_PROBLEM, type GuardResult,
+} from '@/lib/report/guard';
 import type { CompatFacts } from './facts';
 import { buildCompatContext, buildCompatInstruction, WOLHA_COMPAT_SYSTEM_PROMPT } from './prompt';
 import { COMPAT_SHAPE, CompatContentSchema, type CompatContent } from './schema';
@@ -40,6 +42,7 @@ export function checkCompat(content: CompatContent, names: { first: string; seco
     const hit = joined.match(pattern);
     if (hit) problems.push(`${reason}: "${hit[0].trim()}"`);
   }
+  if (hasWrittenTone([content.opening, ...sections.flatMap(([, s]) => s.paragraphs)])) problems.push(TONE_PROBLEM);
   return { ok: problems.length === 0, problems };
 }
 
@@ -80,7 +83,9 @@ export async function generateCompat(provider: LlmProvider, facts: CompatFacts):
       caution: trimSection(result.data.caution),
     };
     const guard = checkCompat(content, names);
-    if (guard.ok) return { content, model: result.model, usage, durationMs, attempts: attempt };
+    if (guard.ok || (attempt === MAX_ATTEMPTS && acceptOnLastAttempt(guard))) {
+      return { content, model: result.model, usage, durationMs, attempts: attempt };
+    }
     retryNote = guard.problems.join(' / ');
   }
   throw new LlmError('invalid_output', `표현 규칙에 맞는 글을 만들지 못했습니다: ${retryNote}`);
