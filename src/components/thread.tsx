@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ASSETS, ILGAN_EMBLEM } from '@/lib/assets';
 import { josa } from '@/lib/josa';
+import type { Element } from '@/lib/saju/types';
 
 export interface ThreadPerson {
   nickname: string;
@@ -90,5 +91,64 @@ export function PendingInvites({ items }: { items: Array<{ token: string; sender
         </li>
       ))}
     </ul>
+  );
+}
+
+const OHAENG: Array<{ key: Element; ko: string; nature: string }> = [
+  { key: 'wood', ko: '목', nature: '나무' },
+  { key: 'fire', ko: '화', nature: '불' },
+  { key: 'earth', ko: '토', nature: '흙' },
+  { key: 'metal', ko: '금', nature: '쇠' },
+  { key: 'water', ko: '수', nature: '물' },
+];
+
+/**
+ * 서로 채워 주는 기운. 다섯 기운을 항상 글자와 함께 다 보여 주고(쇠의 쌍가락지를 따로 떼어 쓰지 않는다),
+ * 둘 사이를 오가는 기운만 밝게 둔다.
+ */
+export function ElementExchange({ first, second, gifts }: {
+  first: string;
+  second: string;
+  gifts: Array<{ from: 'first' | 'second'; element: Element; reason: 'fills-lacking' | 'favorable-day-master' }>;
+}) {
+  const active = new Set(gifts.map((g) => g.element));
+  const label = (e: Element) => {
+    const o = OHAENG.find((x) => x.key === e)!;
+    return `${o.ko}(${o.nature})`;
+  };
+  return (
+    <div className="flex flex-col gap-4 border-y border-moon/15 py-5">
+      <ul className="m-0 flex list-none justify-between p-0">
+        {OHAENG.map((o) => (
+          <li key={o.key} className={`flex flex-col items-center gap-1.5 ${active.size === 0 || active.has(o.key) ? '' : 'opacity-40'}`}>
+            <Image src={ASSETS.ohaeng(o.key)} alt="" width={440} height={440} className="size-[52px]" />
+            <span className="text-[13px] text-moon">
+              {o.ko} <span className="text-mist">{o.nature}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {gifts.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {gifts.map((g, i) => {
+            const [giver, receiver] = g.from === 'first' ? [first, second] : [second, first];
+            return (
+              <li key={i} className="flex items-baseline gap-2 text-[14px] leading-[1.6] text-moon">
+                <span className="shrink-0 text-thread-soft">
+                  {giver} → {receiver}
+                </span>
+                <span className="text-moon/90">
+                  {g.reason === 'fills-lacking'
+                    ? `${receiver}에게 없는 ${label(g.element)}의 기운을 채워 줘`
+                    : `${giver}의 ${label(g.element)} 기운이 ${receiver}에게 힘이 돼`}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="m-0 text-center text-[14px] text-mist">따로 채워 주는 기운 없이, 닮은 결로 나란히 가는 사이야.</p>
+      )}
+    </div>
   );
 }

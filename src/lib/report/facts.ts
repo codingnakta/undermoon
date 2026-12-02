@@ -17,7 +17,7 @@ export const RARITY_PHRASE: Record<SajuChart['rarity']['grade'], string> = {
 };
 
 /** 신강/신약을 글로 옮길 때의 뜻. 내부 점수는 모델에게 주지 않는다 */
-const STRENGTH_MEANING: Record<SajuChart['strength']['level'], string> = {
+export const STRENGTH_MEANING: Record<SajuChart['strength']['level'], string> = {
   'very-weak': '일간의 힘이 많이 약하다. 주변 기운에 쉽게 휩쓸리고 지치기 쉽다',
   weak: '일간의 힘이 약한 편이다. 도와주는 기운이 있을 때 제 실력이 나온다',
   balanced: '일간의 힘이 넘치지도 모자라지도 않는다',

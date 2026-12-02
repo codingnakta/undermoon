@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LinkPending } from '@/components/pending';
 import { EmblemMoon, PendingInvites, Strands } from '@/components/thread';
 import { PrimaryLink, TopBar, WolhaLine } from '@/components/ui';
 import { relationLabel } from '@/lib/compat/one-liner';
@@ -65,7 +66,8 @@ export function FriendsView({ me, friends, pending, invite }: {
           <h2 className="m-0 pb-1 font-display text-lg font-normal tracking-[1px] text-brass">이어진 사람들</h2>
           <ul className="m-0 list-none p-0">
             {friends.map((friend) => (
-              <li key={friend.id} className="flex flex-col gap-3 border-b border-moon/15 py-5">
+              <li key={friend.id} className="border-b border-moon/15">
+                <Link href={`/friends/${friend.id}`} className="flex flex-col gap-3 py-5 no-underline">
                 <div className="flex items-center gap-4">
                   <EmblemMoon person={friend} size={64} />
                   <div className="flex min-w-0 grow flex-col gap-1">
@@ -83,10 +85,17 @@ export function FriendsView({ me, friends, pending, invite }: {
                   </div>
                 </div>
                 <p className="m-0 text-[15px] leading-[1.7] text-moon/90">{friend.oneLiner}</p>
+                <span className="inline-flex items-center gap-2 self-end text-[13px] text-brass">
+                  둘의 궁합 풀이 보기
+                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
+                    <path d="m6 3 5 5-5 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <LinkPending className="!size-3 !border" />
+                </span>
+                </Link>
               </li>
             ))}
           </ul>
-          <p className="m-0 pt-4 text-center text-[13px] text-mist">둘의 궁합 풀이 전체는 곧 열려.</p>
         </section>
       )}
 

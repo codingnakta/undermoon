@@ -30,7 +30,8 @@ export function Paragraphs({ items }: { items: string[] }) {
 }
 
 export function Headline({ children }: { children: ReactNode }) {
-  return <p className="m-0 text-center font-display text-[24px] leading-[1.4] text-moon">{children}</p>;
+  // 한 줄이 넘어가면 낱말 중간에서 끊지 않고, 두 줄의 길이를 비슷하게 맞춘다
+  return <p className="m-0 text-balance break-keep text-center font-display text-[24px] leading-[1.4] text-moon">{children}</p>;
 }
 
 /**

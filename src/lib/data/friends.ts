@@ -31,7 +31,7 @@ export function dayMasterLabelOf(key: string): string {
  * 상대에게 보여 줄 별명과 일간.
  * fallbackDayMaster: 아직 자기 사주를 펼치지 않은 사람(로그인만 하고 이어진 사람)의 일간. 친구 관계에 적어 둔 값을 쓴다.
  */
-async function personCard(userId: string, fallbackDayMaster?: string | null): Promise<PersonCard | null> {
+export async function personCard(userId: string, fallbackDayMaster?: string | null): Promise<PersonCard | null> {
   const admin = getAdminSupabase();
   const [profile, chart] = await Promise.all([
     admin.from('profiles').select('nickname').eq('id', userId).maybeSingle(),

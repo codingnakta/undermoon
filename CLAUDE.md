@@ -24,12 +24,14 @@
 - 누르면 화면이 넘어가거나 서버를 다녀오는 버튼은 `busy`를 준다(도는 표시 + 다시 못 누름). 넘어가는 동안의 대기 화면은 `src/app/loading.tsx`.
 - 친구에게 내려 주는 것은 별명, 일간, 점수·가닥 수·한 줄 평뿐이다. 궁합 계산 결과 전체(글자와 지지 관계)를 당사자가 읽는 칸에 저장하지 않는다.
 - 서비스의 궁합은 `calculateFriendCompatibility`(시주 제외)로 잰다.
+- 궁합 풀이는 두 사람이 모두 결제하고 이어져 있을 때만 연다. 판정은 `compatAccess` 하나로 하고, `compat_reports`는 서버만 읽는다.
+- 궁합 풀이의 자료(`src/lib/compat/facts.ts`)에는 생년월일시와 일간 말고 다른 글자를 넣지 않는다.
 
 ## 명령
 - `npm run dev` — 개발 서버
 - `npm run build` — 빌드
 - `ENABLE_DEV_PAGES=1 npm run dev` 후 `/dev/report` — 견본 글로 전체 리포트 화면 보기 (`?upto=3`이면 쓰는 중 모습)
-- 같은 방식으로 `/dev/friends?view=friends|invite|result` — 친구 목록, 초대 링크, 궁합 맛보기 화면 보기 (`&state=needs-login|can-connect|connected`, `view=start`는 미리 채워진 정보 입력)
+- 같은 방식으로 `/dev/friends?view=friends|invite|result` — 친구 목록, 초대 링크, 궁합 맛보기 화면 보기 (`&state=needs-login|can-connect|connected`, `view=start`는 미리 채워진 정보 입력, `view=compat&access=open|needs-me|needs-other`는 궁합 풀이)
 - `npm test` — 테스트
 - `npm run typecheck` — 타입 검사
 - `npm run rarity:build` — 희귀도 빈도표 다시 만들기
@@ -47,7 +49,8 @@
 - 추가 기능(기획서 밖): 인연의 초상 두 장, 행운의 색과 물건, 갈무리, 분량 늘린 지시문. 코드 완료
 - **실제 모델로 확인하지 못한 것**: 2~9장 글 생성, 초상 그림 생성. 이 작업 환경에 쓸 수 있는 키가 없었다. 배포 환경에서 처음 돌아간다
 - 6단계 초대, 친구, 궁합 맛보기: 코드 완료. 테이블과 접근 규칙을 적용하고 검증함 (`/friends`, `/invite/[token]`, `/invite/[token]/result`). 받은 사람은 점수를 본 뒤 로그인만 하면 이어지고, 맛보기 때 적은 별명과 생년월일은 `/start`에 미리 채워진다. 링크 만들기부터 잇기까지의 실제 흐름은 배포 환경에서 돌아간다
-- 7단계 궁합 리포트: 시작 전
+- 7단계 궁합 풀이: 코드 완료 (`/friends/[id]`, `POST /api/compat/report`). 테이블과 접근 규칙을 적용하고 검증함. 열람 조건은 테스트로 확인함. 실제 모델로 글을 쓰는 것은 배포 환경에서 처음 돌아간다
+- 8단계 공유 카드: 시작 전
 
 ## 구조
 - `src/config/app.ts` — 서비스 설정값(이름, 가격, 기간)
@@ -57,9 +60,9 @@
 - `src/lib/image/` — 그림 생성 호출부 (교체 가능)
 - `src/lib/portrait/` — 초상에 누구를 그릴지 사주에서 정하는 규칙
 - `src/lib/lucky.ts` — 행운의 색과 물건
-- `src/lib/compat/` — 궁합 맛보기의 한 줄 평 (정해진 문장, 모델을 부르지 않는다)
+- `src/lib/compat/` — 궁합: 한 줄 평(정해진 문장), 열람 조건, 모델에 넘길 자료, 프롬프트, 표현 규칙 검사
 - `src/lib/supabase/` — 브라우저용, 사용자 권한 서버용, 서버 전용(비밀 키) 클라이언트
-- `src/lib/data/` — 사주와 리포트, 초대와 친구 관계를 읽고 쓰는 곳
+- `src/lib/data/` — 사주와 리포트, 초대와 친구 관계, 궁합 풀이를 읽고 쓰는 곳
 - `supabase/migrations/` — 테이블과 접근 규칙 (프로젝트에 적용된 상태와 같게 유지)
 - `src/lib/assets.ts` — 그림 경로
 - `src/app/` — 화면. `actions.ts`는 서버에서 입력을 검증하고 사주를 계산한다
